@@ -32,6 +32,9 @@ resource "github_repository_ruleset" "main" {
     pull_request {
       required_approving_review_count = 1
       dismiss_stale_reviews_on_push   = true
+      # With .github/CODEOWNERS (* @sss1889) this means no PR merges without
+      # the maintainer's approval, even after collaborators are added.
+      require_code_owner_review = true
     }
 
     required_status_checks {
@@ -45,6 +48,9 @@ resource "github_repository_ruleset" "main" {
       }
       required_check {
         context = "e2e"
+      }
+      required_check {
+        context = "integration"
       }
     }
   }
