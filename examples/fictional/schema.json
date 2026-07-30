@@ -1,0 +1,971 @@
+{
+  "dialect": "postgres",
+  "database": "example_ai",
+  "schema": "public",
+  "tables": [
+    {
+      "name": "organizations",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "display_name",
+          "type": "varchar(80)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "memberships",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "role",
+          "type": "varchar(16)",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "api_keys",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "name",
+          "type": "varchar(80)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "token_hash",
+          "type": "varchar(64)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "projects",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "documents",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "project_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "document_chunks",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "document_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "position",
+          "type": "int",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "token_count",
+          "type": "int",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "embeddings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "chunk_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "model",
+          "type": "varchar(64)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "vector",
+          "type": "vector(1536)",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tags",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "name",
+          "type": "varchar(40)",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "document_tags",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "document_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "tag_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "chat_sessions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "project_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "title",
+          "type": "varchar(200)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "messages",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "session_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "role",
+          "type": "varchar(12)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "model",
+          "type": "varchar(64)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "token_count",
+          "type": "int",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "message_citations",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "message_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "chunk_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "message_feedbacks",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "message_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "rating",
+          "type": "smallint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "comment",
+          "type": "text",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "agents",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "project_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "name",
+          "type": "varchar(80)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "system_prompt",
+          "type": "text",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "model",
+          "type": "varchar(64)",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "agent_runs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "agent_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "session_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tool_calls",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "run_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "tool_name",
+          "type": "varchar(80)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "arguments",
+          "type": "jsonb",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "result",
+          "type": "jsonb",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tools",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(80)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "input_schema",
+          "type": "jsonb",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "agent_tools",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "agent_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "tool_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "plans",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(40)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "monthly_price",
+          "type": "int",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "token_limit",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "subscriptions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "plan_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "current_period_end",
+          "type": "date",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "invoices",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "subscription_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "amount",
+          "type": "int",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "issued_at",
+          "type": "date",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "usage_logs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": true
+        },
+        {
+          "name": "organization_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "api_key_id",
+          "type": "bigint",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "tokens_in",
+          "type": "int",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "tokens_out",
+          "type": "int",
+          "nullable": false,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "pk": false
+        }
+      ]
+    }
+  ],
+  "foreignKeys": [
+    {
+      "table": "memberships",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "memberships",
+      "column": "user_id",
+      "refTable": "users",
+      "refColumn": "id"
+    },
+    {
+      "table": "api_keys",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "projects",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "documents",
+      "column": "project_id",
+      "refTable": "projects",
+      "refColumn": "id"
+    },
+    {
+      "table": "documents",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "document_chunks",
+      "column": "document_id",
+      "refTable": "documents",
+      "refColumn": "id"
+    },
+    {
+      "table": "embeddings",
+      "column": "chunk_id",
+      "refTable": "document_chunks",
+      "refColumn": "id"
+    },
+    {
+      "table": "tags",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "document_tags",
+      "column": "document_id",
+      "refTable": "documents",
+      "refColumn": "id"
+    },
+    {
+      "table": "document_tags",
+      "column": "tag_id",
+      "refTable": "tags",
+      "refColumn": "id"
+    },
+    {
+      "table": "chat_sessions",
+      "column": "project_id",
+      "refTable": "projects",
+      "refColumn": "id"
+    },
+    {
+      "table": "chat_sessions",
+      "column": "user_id",
+      "refTable": "users",
+      "refColumn": "id"
+    },
+    {
+      "table": "chat_sessions",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "messages",
+      "column": "session_id",
+      "refTable": "chat_sessions",
+      "refColumn": "id"
+    },
+    {
+      "table": "message_citations",
+      "column": "message_id",
+      "refTable": "messages",
+      "refColumn": "id"
+    },
+    {
+      "table": "message_citations",
+      "column": "chunk_id",
+      "refTable": "document_chunks",
+      "refColumn": "id"
+    },
+    {
+      "table": "message_feedbacks",
+      "column": "message_id",
+      "refTable": "messages",
+      "refColumn": "id"
+    },
+    {
+      "table": "message_feedbacks",
+      "column": "user_id",
+      "refTable": "users",
+      "refColumn": "id"
+    },
+    {
+      "table": "agents",
+      "column": "project_id",
+      "refTable": "projects",
+      "refColumn": "id"
+    },
+    {
+      "table": "agents",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "agent_runs",
+      "column": "agent_id",
+      "refTable": "agents",
+      "refColumn": "id"
+    },
+    {
+      "table": "agent_runs",
+      "column": "session_id",
+      "refTable": "chat_sessions",
+      "refColumn": "id"
+    },
+    {
+      "table": "tool_calls",
+      "column": "run_id",
+      "refTable": "agent_runs",
+      "refColumn": "id"
+    },
+    {
+      "table": "agent_tools",
+      "column": "agent_id",
+      "refTable": "agents",
+      "refColumn": "id"
+    },
+    {
+      "table": "agent_tools",
+      "column": "tool_id",
+      "refTable": "tools",
+      "refColumn": "id"
+    },
+    {
+      "table": "subscriptions",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "subscriptions",
+      "column": "plan_id",
+      "refTable": "plans",
+      "refColumn": "id"
+    },
+    {
+      "table": "invoices",
+      "column": "subscription_id",
+      "refTable": "subscriptions",
+      "refColumn": "id"
+    },
+    {
+      "table": "usage_logs",
+      "column": "organization_id",
+      "refTable": "organizations",
+      "refColumn": "id"
+    },
+    {
+      "table": "usage_logs",
+      "column": "api_key_id",
+      "refTable": "api_keys",
+      "refColumn": "id"
+    }
+  ],
+  "introspectedAt": "2026-07-30T00:00:00.000Z"
+}

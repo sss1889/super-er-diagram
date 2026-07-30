@@ -1,0 +1,132 @@
+title: "starup / example-ai"
+
+hiddenFkColumns: [organization_id]
+
+columns:
+  - [iam]
+  - [document, chat]
+  - [agent, billing]
+
+domains:
+  iam: { name: "組織・ユーザー", short: IAM, color: "#5a5a5a", neutral: true }
+  document: { name: "ドキュメント", short: DOC, color: "#c98a3a" }
+  chat: { name: "チャット", short: CHT, color: "#3a6fb0" }
+  agent: { name: "エージェント", short: AGT, color: "#5a4fc0" }
+  billing: { name: "課金", short: BIL, color: "#a83f8a" }
+
+tables:
+  organizations:
+    domain: iam
+    role: hub
+    label: "組織"
+    description: "テナントの単位。ほぼすべてのテーブルの親。"
+  users:
+    domain: iam
+    role: hub
+    label: "ユーザー"
+    description: "ログインユーザー。複数組織に所属できる。"
+  memberships:
+    domain: iam
+    role: join
+    label: "所属"
+    description: "組織とユーザーの多対多。ロールを持つ。"
+  api_keys:
+    domain: iam
+    role: child
+    label: "APIキー"
+    description: "組織単位のAPIキー。利用ログの参照元。"
+  projects:
+    domain: document
+    role: hub
+    label: "プロジェクト"
+    description: "ドキュメント・チャット・エージェントの器。"
+  documents:
+    domain: document
+    role: hub
+    label: "ドキュメント"
+    description: "プロジェクトに取り込まれた文書。チャンクの親。"
+  document_chunks:
+    domain: document
+    role: child
+    label: "チャンク"
+    description: "検索単位に分割した文書片。埋め込みの親。"
+  embeddings:
+    domain: document
+    role: child
+    label: "埋め込み"
+    description: "チャンクのベクトル表現。モデルごとに1行。"
+  tags:
+    domain: document
+    role: master
+    label: "タグ"
+    description: "組織ごとのドキュメント分類タグ。"
+  document_tags:
+    domain: document
+    role: join
+    label: "タグ紐付"
+    description: "ドキュメントとタグの多対多。"
+  chat_sessions:
+    domain: chat
+    role: hub
+    label: "チャットセッション"
+    description: "ユーザーとの対話1本。メッセージの親。"
+  messages:
+    domain: chat
+    role: tx
+    label: "メッセージ"
+    description: "対話の1発言。user / assistant の両方を持つ。"
+  message_citations:
+    domain: chat
+    role: child
+    label: "引用"
+    description: "回答が参照したチャンクの記録。"
+  message_feedbacks:
+    domain: chat
+    role: child
+    label: "フィードバック"
+    description: "回答への評価。学習データの候補。"
+  agents:
+    domain: agent
+    role: hub
+    label: "エージェント"
+    description: "プロジェクト内に定義したエージェント。"
+  agent_runs:
+    domain: agent
+    role: tx
+    label: "実行"
+    description: "エージェントの1実行。ツール呼び出しの親。"
+  tool_calls:
+    domain: agent
+    role: log
+    label: "ツール呼び出し"
+    description: "実行中のツール呼び出し履歴。"
+  tools:
+    domain: agent
+    role: master
+    label: "ツール定義"
+    description: "エージェントが使えるツールのカタログ。"
+  agent_tools:
+    domain: agent
+    role: join
+    label: "ツール紐付"
+    description: "エージェントとツールの多対多。"
+  plans:
+    domain: billing
+    role: master
+    label: "プラン"
+    description: "料金プランのマスタ。"
+  subscriptions:
+    domain: billing
+    role: tx
+    label: "契約"
+    description: "組織とプランの契約状態。"
+  invoices:
+    domain: billing
+    role: tx
+    label: "請求"
+    description: "契約から発行される月次請求。"
+  usage_logs:
+    domain: billing
+    role: log
+    label: "利用ログ"
+    description: "APIキー単位のトークン消費記録。"
