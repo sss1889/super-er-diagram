@@ -4,6 +4,12 @@
   "description": "Two-layer ER diagram viewer generated straight from your database: a columns-free overview diagram plus on-click table details.",
   "keywords": ["er-diagram", "database", "schema", "postgresql", "mysql", "visualization", "documentation"],
   "license": "MIT",
+  "author": "sss1889",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sss1889/super-er-diagram.git"
+  },
+  "homepage": "https://sss1889.github.io/super-er-diagram/",
   "type": "module",
   "bin": {
     "super-er-diagram": "dist/cli/index.js"
