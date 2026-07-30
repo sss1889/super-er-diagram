@@ -1,0 +1,101 @@
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+import YAML from "yaml";
+
+export interface DomainConfig {
+  /** Display name, e.g. "組織・ユーザー" or "Identity & Access". */
+  name?: string;
+  /** Short code shown in cluster headers. Defaults to the uppercased id. */
+  short?: string;
+  color?: string;
+  neutral?: boolean;
+}
+
+export interface TableConfig {
+  domain?: string;
+  role?: string;
+  /** One-line description shown in the detail panel. */
+  description?: string;
+  /** Display name (native-language label under the table id). */
+  label?: string;
+}
+
+export interface ConnectionConfig {
+  /** Informative; the URL scheme is authoritative at connect time. */
+  dialect?: "postgres" | "mysql";
+  /** PostgreSQL schema name (default "public"). */
+  schema?: string;
+  /** Environment variable holding the database URL (default "DATABASE_URL"). */
+  envVar?: string;
+}
+
+export interface ErdConfig {
+  /** Header title, e.g. "starup / example-ai". */
+  title?: string;
+  /**
+   * Non-secret connection metadata. Credentials never belong here — the URL
+   * itself lives in the environment (or .env, loaded automatically).
+   */
+  connection?: ConnectionConfig;
+  /** FK columns drawn without arrows (tenant scope keys etc.). */
+  hiddenFkColumns?: string[];
+  /** Table names to exclude entirely (in addition to built-in migration tables). */
+  exclude?: string[];
+  /** Explicit cluster layout: outer array = columns, inner = domain ids. */
+  columns?: string[][];
+  /** Domain id → definition. Insertion order defines display order. */
+  domains?: Record<string, DomainConfig>;
+  /** Table name → classification. */
+  tables?: Record<string, TableConfig>;
+}
+
+export const CONFIG_BASENAMES = [
+  "super-er-diagram.config.yaml",
+  "super-er-diagram.config.yml",
+  "super-er-diagram.config.json",
+];
+
+export function findConfig(cwd: string): string | null {
+  for (const name of CONFIG_BASENAMES) {
+    const p = resolve(cwd, name);
+    if (existsSync(p)) return p;
+  }
+  return null;
+}
+
+export function loadConfig(path: string): ErdConfig {
+  const text = readFileSync(path, "utf8");
+  const parsed = path.endsWith(".json") ? JSON.parse(text) : YAML.parse(text);
+  if (parsed == null) return {};
+  if (typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(`${path}: config root must be a mapping`);
+  }
+  return validateConfig(parsed as ErdConfig, path);
+}
+
+function validateConfig(cfg: ErdConfig, path: string): ErdConfig {
+  const fail = (msg: string): never => {
+    throw new Error(`${path}: ${msg}`);
+  };
+  if (cfg.connection?.dialect && !["postgres", "mysql"].includes(cfg.connection.dialect)) {
+    fail(`\`connection.dialect\` must be "postgres" or "mysql", got "${cfg.connection.dialect}"`);
+  }
+  if (cfg.columns) {
+    if (!Array.isArray(cfg.columns) || cfg.columns.some((c) => !Array.isArray(c))) {
+      fail("`columns` must be an array of arrays of domain ids");
+    }
+    const knownDomains = new Set(Object.keys(cfg.domains ?? {}));
+    for (const id of cfg.columns.flat()) {
+      if (!knownDomains.has(id)) fail(`\`columns\` references unknown domain "${id}"`);
+    }
+  }
+  if (cfg.tables) {
+    const knownDomains = new Set(Object.keys(cfg.domains ?? {}));
+    for (const [table, tc] of Object.entries(cfg.tables)) {
+      if (tc?.domain && knownDomains.size > 0 && !knownDomains.has(tc.domain)) {
+        fail(`table "${table}" references unknown domain "${tc.domain}"`);
+      }
+    }
+  }
+  return cfg;
+}
