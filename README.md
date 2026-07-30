@@ -1,5 +1,9 @@
 # super-er-diagram
 
+[![npm](https://img.shields.io/npm/v/super-er-diagram)](https://www.npmjs.com/package/super-er-diagram)
+[![ci](https://github.com/sss1889/super-er-diagram/actions/workflows/ci.yml/badge.svg)](https://github.com/sss1889/super-er-diagram/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/super-er-diagram)](LICENSE)
+
 **English** | [日本語](README.ja.md)
 
 **Two-layer ER diagrams for databases that outgrew one picture.**
