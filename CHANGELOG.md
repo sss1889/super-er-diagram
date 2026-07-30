@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+adheres to [Semantic Versioning](https://semver.org/) (0.x: minor bumps may
+break).
+
+## [Unreleased]
+
+### Added
+
+- Release workflow: version tags publish to npm with provenance.
+- DB integration tests against real PostgreSQL/MySQL in CI.
+
+## [0.1.0] - 2026-07-30
+
+### Added
+
+- `init` command: introspects PostgreSQL/MySQL and drafts
+  `super-er-diagram.config.yaml` (heuristic roles, tenant-key suggestions,
+  connection metadata).
+- `generate` command: builds the static two-layer viewer (overview diagram +
+  on-click detail panel) from the live database and the config.
+- `.env` auto-loading and localhost port-detection hints when no database
+  URL is configured.
+- `--no-schema-json` to keep the raw introspection snapshot out of the
+  output.
+- Agent skills (SKILL.md) for Claude Code (`.claude/skills/`) and OpenAI
+  Codex (`.codex/skills/`), plus `AGENTS.md`.
+
+[Unreleased]: https://github.com/sss1889/super-er-diagram/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sss1889/super-er-diagram/releases/tag/v0.1.0
