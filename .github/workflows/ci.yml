@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    env:
+      # Internal product names that must never appear in this repository.
+      # This file is excluded from the scan so the pattern itself doesn't trip it.
+      FORBIDDEN_PATTERN: "sendai|champion"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for internal product names
+        run: |
+          if git grep -riE "$FORBIDDEN_PATTERN" -- ':!package-lock.json' ':!.github/workflows/ci.yml'; then
+            echo "::error::Internal product names found — remove them before merging."
+            exit 1
+          fi
+          echo "clean"
+      - name: Check agent skills stay in sync
+        run: diff .claude/skills/super-er-diagram/SKILL.md .codex/skills/super-er-diagram/SKILL.md
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
