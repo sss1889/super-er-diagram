@@ -1,0 +1,165 @@
+# super-er-diagram
+
+[English](README.md) | **日本語**
+
+**一枚の図に収まらなくなったデータベースのための、二層式ER図。**
+
+従来のER図は、性質の違う二つの問いに一枚で答えようとしています。
+「どんなテーブルがあり、どう関係しているのか」と「このテーブルにはどんな
+カラムがあるのか」です。テーブルが50を超えたあたりで、後者の情報が前者を
+物理的に潰します — ボックスは縦に伸び、矢印は交錯し、誰も図を更新しなく
+なります。
+
+super-er-diagram はこの二つを分離します。
+
+- **全体図** — テーブル名だけをドメイン別クラスタに配置し、ロールバッジと
+  FK矢印を添えます。ホバーで関連テーブルだけがハイライトされます。
+- **クリックで詳細** — カラム・型・PK/FKバッジ・相互リンクがサイドパネルに
+  一テーブルずつ表示されます。
+
+ドメイン分類以外はすべてデータベースから直接生成されるため、図が実際の
+スキーマから乖離しません。
+
+**▶ [ライブデモ](https://sss1889.github.io/super-er-diagram/)**（架空のAIプロダクトのスキーマ）
+
+![overview](docs/overview.png)
+
+## クイックスタート
+
+```bash
+# 1. DBをイントロスペクトして設定ファイルの下書きを作る（PostgreSQL / MySQL）
+npx super-er-diagram init --url postgres://user:pass@localhost:5432/mydb
+
+# 2. 下書きをレビュー: 各テーブルにドメインを割り当て、ロールを直し、
+#    一行説明を書く（AIコーディングエージェントの下書きが効きます — 後述）
+$EDITOR super-er-diagram.config.yaml
+
+# 3. 静的ビューワを生成して配信
+npx super-er-diagram generate --url postgres://user:pass@localhost:5432/mydb
+npx serve er-diagram
+```
+
+出力は完全な静的サイトです — GitHub Pages・S3・社内ファイルサーバなど、
+どこにでも置けます。
+
+> [!WARNING]
+> 生成されるサイトにはスキーマ構造の全体 — 全テーブル・カラム・コメント・
+> FK — が含まれます（`data.js`、および `--no-schema-json` を付けない限り
+> 生スナップショットの `schema.json` も）。スキーマを見せてよい場所にだけ
+> ホストしてください。イントロスペクトには **read-only** のDBユーザーを
+> 推奨します — CLI はカタログしか読みませんが、最小権限にコストはありません。
+
+### 接続情報の解決
+
+データベースURLは次の順で解決されます: `--url` フラグ →
+設定ファイルの `connection.envVar` が指す環境変数（デフォルト
+`DATABASE_URL`）。カレントディレクトリの `.env` は自動で読み込まれます
+（設定済みの環境変数が優先）。URLが見つからない場合、CLIはローカルの
+既知ポートをスキャンして検出結果をヒントとして表示します。
+
+認証情報は設定ファイルには書きません — 設定ファイルはコミットする前提の
+ものです。書くのは秘密でないメタ情報だけで、`init` が自動で書き込みます:
+
+```yaml
+connection:
+  dialect: postgres
+  schema: public # PostgreSQLスキーマ
+  envVar: DATABASE_URL # URLを読む環境変数名
+```
+
+これがあれば、日々の再生成は `npx super-er-diagram generate` だけです。
+
+## 図が乖離しない仕組み
+
+テーブル・カラム・型・外部キーは `generate` のたびに `pg_catalog` /
+`information_schema` から読み直します。人間（またはAI）が保守するのは
+データベースからは分からないことだけで、YAMLファイル一つに収まります:
+
+```yaml
+title: "acme / shop-api"
+hiddenFkColumns: [organization_id] # テナントキー: パネルには出すが矢印は描かない
+
+domains: # 記述順 = 表示順（左 → 右）
+  iam: { name: "認証・組織", short: IAM, color: "#5a5a5a", neutral: true }
+  catalog: { name: "カタログ", short: CAT, color: "#c98a3a" }
+
+tables:
+  products:
+    domain: catalog
+    role: hub # hub | tx | child | master | log | join
+    description: "販売商品。バリアントと価格の親。"
+```
+
+分類していないテーブルは _Uncategorized_ クラスタに入り、CLIが警告します —
+クラッシュではなく、それがあなたのTODOリストです。
+
+## AIコーディングエージェントと使う
+
+このツールは Claude Code のようなエージェントに運転させる前提で設計して
+います。唯一の創造的な作業 — ドメイン割り当て・ロール・説明文の下書き —
+はスキーマを読めるLLMの得意分野そのもので、人間はYAMLの差分をレビュー
+するだけです。
+
+SKILL.md 標準のエージェント用スキルを同梱しています。Claude Code 用は
+[`.claude/skills/`](.claude/skills/super-er-diagram/SKILL.md)、OpenAI
+Codex 用は [`.codex/skills/`](.codex/skills/super-er-diagram/SKILL.md)
+（内容は同一、CIで同期を強制）、加えて [AGENTS.md](AGENTS.md) も
+あります。プロジェクトへのインストール:
+
+```bash
+# Claude Code
+mkdir -p .claude/skills
+cp -r node_modules/super-er-diagram/.claude/skills/super-er-diagram .claude/skills/
+# Codex CLI
+mkdir -p .codex/skills
+cp -r node_modules/super-er-diagram/.codex/skills/super-er-diagram .codex/skills/
+```
+
+あとはエージェントに「ER図を更新して」と頼めば、イントロスペクト →
+設定の下書き/追記 → 再生成まで進め、差分を渡してくれます。
+
+## CLIリファレンス
+
+| コマンド   | 用途                                                               |
+| ---------- | ------------------------------------------------------------------ |
+| `init`     | イントロスペクトして `super-er-diagram.config.yaml` の下書きを作成 |
+| `generate` | 静的ビューワを `--out` に生成（デフォルト `er-diagram/`）          |
+
+主なオプション: `--url <db-url>`、`--schema <name>`（PostgreSQLスキーマ、
+デフォルトは config → `public`）、`--from-json <schema.json>`（前回の
+実行が出力したスナップショットを再利用 — CIやテストで便利）、
+`--config <path>`、`--out <dir>`、`--no-schema-json`（生スナップショットを
+出力に含めない）。
+
+## データ契約
+
+ビューワは `data.js` が定義する `window.SCHEMA` を描画する静的ページです
+（`src/core/types.ts` 参照）。CLIをデータベースに繋げない・繋ぎたくない
+場合は、`data.js` をどんな方法で生成しても構いません — 元のブログ記事の
+手書きフォーマットもそのまま描画できます。
+
+## 開発
+
+```bash
+npm install
+npm run dev        # 架空サンプルスキーマでビューワを起動
+npm run build      # dist/viewer (vite) + dist/cli (tsc)
+npm test           # ユニットテスト (vitest)
+npm run test:e2e   # ブラウザスモークテスト (playwright)
+```
+
+`examples/fictional/` にはデモ・ドキュメント・テストで使う架空の
+23テーブルAIプロダクトスキーマが入っています。
+
+## 背景
+
+100テーブル超のスキーマを、AIエージェントがマイグレーションを書く速度で
+保守する中から生まれた記事「**ER図を考え直してみた**」が出発点です。
+核となる考え方: _全体の把握と個別の把握を、決して一枚の図に同居させない。_
+スキーマからのドキュメント自動生成自体には
+[tbls](https://github.com/k1LoW/tbls) という先行事例があります — この
+プロジェクトの貢献は二層式の読み体験のほうです。
+
+## ライセンス
+
+MIT
