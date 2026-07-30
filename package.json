@@ -20,6 +20,7 @@
     "typecheck": "tsc -p tsconfig.cli.json --noEmit && tsc -p viewer/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
