@@ -106,12 +106,13 @@ OpenAI Codex (identical content, CI-enforced), plus an
 [AGENTS.md](AGENTS.md). Install into your project:
 
 ```bash
-# Claude Code
-mkdir -p .claude/skills
-cp -r node_modules/super-er-diagram/.claude/skills/super-er-diagram .claude/skills/
-# Codex CLI
-mkdir -p .codex/skills
-cp -r node_modules/super-er-diagram/.codex/skills/super-er-diagram .codex/skills/
+# if the package is installed (npm i -D super-er-diagram):
+cp -r node_modules/super-er-diagram/.claude/skills/super-er-diagram .claude/skills/  # Claude Code
+cp -r node_modules/super-er-diagram/.codex/skills/super-er-diagram .codex/skills/    # Codex CLI
+
+# npx-only (nothing in node_modules) — fetch straight from the repo:
+curl -fsSL --create-dirs -o .claude/skills/super-er-diagram/SKILL.md \
+  https://raw.githubusercontent.com/sss1889/super-er-diagram/main/.claude/skills/super-er-diagram/SKILL.md
 ```
 
 Then ask your agent to "update the ER diagram" — it will introspect,

@@ -107,12 +107,13 @@ Codex 用は [`.codex/skills/`](.codex/skills/super-er-diagram/SKILL.md)
 あります。プロジェクトへのインストール:
 
 ```bash
-# Claude Code
-mkdir -p .claude/skills
-cp -r node_modules/super-er-diagram/.claude/skills/super-er-diagram .claude/skills/
-# Codex CLI
-mkdir -p .codex/skills
-cp -r node_modules/super-er-diagram/.codex/skills/super-er-diagram .codex/skills/
+# パッケージをインストール済みの場合 (npm i -D super-er-diagram):
+cp -r node_modules/super-er-diagram/.claude/skills/super-er-diagram .claude/skills/  # Claude Code
+cp -r node_modules/super-er-diagram/.codex/skills/super-er-diagram .codex/skills/    # Codex CLI
+
+# npx のみ (node_modules に無い) の場合 — リポジトリから直接取得:
+curl -fsSL --create-dirs -o .claude/skills/super-er-diagram/SKILL.md \
+  https://raw.githubusercontent.com/sss1889/super-er-diagram/main/.claude/skills/super-er-diagram/SKILL.md
 ```
 
 あとはエージェントに「ER図を更新して」と頼めば、イントロスペクト →
