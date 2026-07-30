@@ -1,12 +1,11 @@
 name: release
 
 # Publish to npm with provenance when a version tag is pushed:
-#   npm version patch && git push --follow-tags   (on a release PR / main)
+#   bump the version in a PR, merge, then: git tag vX.Y.Z && git push origin vX.Y.Z
 #
-# Requires either:
-#   - npm "trusted publishing" configured for this repo on npmjs.com
-#     (Settings → Publishing access; no token needed), or
-#   - an automation token stored as the NPM_TOKEN repository secret.
+# Auth is npm "trusted publishing" (OIDC): the package on npmjs.com must
+# list this repo + workflow (release.yml) as a trusted publisher. No token
+# secret is involved; provenance is attached automatically.
 on:
   push:
     tags: ["v*"]
@@ -24,7 +23,6 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -35,9 +33,9 @@ jobs:
             echo "::error::tag $GITHUB_REF_NAME != package.json $PKG_VERSION"
             exit 1
           fi
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Trusted publishing needs a newer npm than Node 20 bundles.
+      - run: npm install -g npm@latest
+      - run: npm publish --access public
       - name: Create GitHub release
         run: gh release create "$GITHUB_REF_NAME" --generate-notes
         env:
