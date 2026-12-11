@@ -145,9 +145,12 @@ export async function introspectPostgres(
     for (const r of colsRes.rows) {
       const table = qualify(r.nspname, r.table_name);
       const list = colsByTable.get(table) ?? [];
+      // format_type qualifies types outside the search_path; a type living in
+      // the table's own schema reads better bare.
+      const type = r.data_type.startsWith(`${r.nspname}.`) ? r.data_type.slice(r.nspname.length + 1) : r.data_type;
       list.push({
         name: r.column_name,
-        type: r.data_type,
+        type,
         nullable: !r.not_null,
         pk: pks.has(`${table}\0${r.column_name}`),
         ...(r.comment ? { comment: r.comment } : {}),
