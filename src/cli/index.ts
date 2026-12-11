@@ -10,6 +10,7 @@ import { diffRawSchemas, formatDiffMarkdown, formatDiffText, isEmptyDiff } from 
 import { CONFIG_BASENAMES, findConfig, loadConfig, type ConnectionConfig } from "../core/config.js";
 import { introspectPostgres } from "../introspect/postgres.js";
 import { introspectMysql } from "../introspect/mysql.js";
+import { introspectSqlite, sqlitePathFromUrl } from "../introspect/sqlite.js";
 import { renderDraftConfig } from "./draft.js";
 import { loadDotEnv } from "./env.js";
 import { detectLocalDbHints } from "./probe.js";
@@ -37,7 +38,7 @@ async function loadRawSchema(opts: SourceOpts, connection: ConnectionConfig = {}
     const hints = await detectLocalDbHints();
     throw new Error(
       [
-        `no database URL: pass --url, set ${envVar} (a .env in cwd is read automatically), or use --from-json <schema.json>`,
+        `no database URL: pass --url (postgres://, mysql:// or sqlite:<file>), set ${envVar} (a .env in cwd is read automatically), or use --from-json <schema.json>`,
         ...hints.map((h) => `detected: ${h}`),
       ].join("\n"),
     );
@@ -47,7 +48,11 @@ async function loadRawSchema(opts: SourceOpts, connection: ConnectionConfig = {}
     : (connection.schema ?? "public");
   if (/^postgres(ql)?:/.test(url)) return introspectPostgres(url, schemas);
   if (/^mysql:/.test(url)) return introspectMysql(url);
-  throw new Error(`unsupported database URL scheme: ${url.split(":")[0]}:// (postgres/mysql only)`);
+  const sqlitePath = sqlitePathFromUrl(url);
+  if (sqlitePath) return introspectSqlite(sqlitePath);
+  throw new Error(
+    `unsupported database URL: ${url.split(":")[0]}… (use postgres://, mysql://, or sqlite:<file>)`,
+  );
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -65,7 +70,7 @@ program
 program
   .command("init")
   .description("introspect the database and write a draft config for review")
-  .option("--url <url>", "database URL (postgres:// or mysql://; falls back to $DATABASE_URL)")
+  .option("--url <url>", "database URL (postgres://, mysql:// or sqlite:<file>; falls back to $DATABASE_URL)")
   .option("--schema <names>", "PostgreSQL schema, or several separated by commas (default: public)")
   .option("--from-json <path>", "read a previously saved schema.json instead of a live database")
   .option("--config <path>", "config file to write", CONFIG_BASENAMES[0])
@@ -85,7 +90,7 @@ program
 program
   .command("generate")
   .description("generate the static viewer site (index.html + assets + data.js)")
-  .option("--url <url>", "database URL (postgres:// or mysql://; falls back to the configured env var)")
+  .option("--url <url>", "database URL (postgres://, mysql:// or sqlite:<file>; falls back to the configured env var)")
   .option("--schema <names>", "PostgreSQL schema, or several separated by commas (default: from config, else public)")
   .option("--from-json <path>", "read a previously saved schema.json instead of a live database")
   .option("--config <path>", "config file (default: auto-detect in cwd)")
@@ -131,7 +136,7 @@ program
 program
   .command("check")
   .description("verify the config still matches the database (exit 1 if it drifted)")
-  .option("--url <url>", "database URL (postgres:// or mysql://; falls back to the configured env var)")
+  .option("--url <url>", "database URL (postgres://, mysql:// or sqlite:<file>; falls back to the configured env var)")
   .option("--schema <names>", "PostgreSQL schema, or several separated by commas (default: from config, else public)")
   .option("--from-json <path>", "read a previously saved schema.json instead of a live database")
   .option("--config <path>", "config file (default: auto-detect in cwd)")
@@ -160,7 +165,7 @@ program
   .command("diff")
   .description("show what changed in the schema since a saved schema.json snapshot")
   .option("--base <path>", "snapshot to compare against", "er-diagram/schema.json")
-  .option("--url <url>", "database URL (postgres:// or mysql://; falls back to the configured env var)")
+  .option("--url <url>", "database URL (postgres://, mysql:// or sqlite:<file>; falls back to the configured env var)")
   .option("--schema <names>", "PostgreSQL schema, or several separated by commas (default: from config, else public)")
   .option("--from-json <path>", "compare against this snapshot instead of a live database")
   .option("--config <path>", "config file (default: auto-detect in cwd)")

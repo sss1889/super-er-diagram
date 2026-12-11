@@ -36,7 +36,7 @@ super-er-diagram はこの二つを分離します。
 ## クイックスタート
 
 ```bash
-# 1. DBをイントロスペクトして設定ファイルの下書きを作る（PostgreSQL / MySQL）
+# 1. DBをイントロスペクトして設定ファイルの下書きを作る（PostgreSQL / MySQL / SQLite）
 npx super-er-diagram init --url postgres://user:pass@localhost:5432/mydb
 
 # 2. 下書きをレビュー: 各テーブルにドメインを割り当て、ロールを直し、
@@ -65,6 +65,11 @@ npx serve er-diagram
 `DATABASE_URL`）。カレントディレクトリの `.env` は自動で読み込まれます
 （設定済みの環境変数が優先）。URLが見つからない場合、CLIはローカルの
 既知ポートをスキャンして検出結果をヒントとして表示します。
+
+SQLite はサーバーが要りません。`--url` にファイルを指定します
+（`sqlite:app.db`、`file:./dev.db`、または `./db.sqlite3` のようなパス）。
+読み取りには Node.js 組み込みのドライバを使うため、Node.js 22.5 以上が
+必要です。
 
 認証情報は設定ファイルには書きません — 設定ファイルはコミットする前提の
 ものです。書くのは秘密でないメタ情報だけで、`init` が自動で書き込みます:

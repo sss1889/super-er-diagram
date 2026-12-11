@@ -130,7 +130,7 @@ export interface RawForeignKey {
 }
 
 export interface RawSchema {
-  dialect: "postgres" | "mysql";
+  dialect: "postgres" | "mysql" | "sqlite";
   database?: string;
   schema?: string;
   /** Every introspected schema, first one first, when there is more than one. */

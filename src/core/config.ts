@@ -22,7 +22,7 @@ export interface TableConfig {
 
 export interface ConnectionConfig {
   /** Informative; the URL scheme is authoritative at connect time. */
-  dialect?: "postgres" | "mysql";
+  dialect?: "postgres" | "mysql" | "sqlite";
   /**
    * PostgreSQL schema name (default "public"), or a list of them. Tables
    * outside the first one are named `schema.table`.
@@ -85,8 +85,8 @@ function validateConfig(cfg: ErdConfig, path: string): ErdConfig {
   const fail = (msg: string): never => {
     throw new Error(`${path}: ${msg}`);
   };
-  if (cfg.connection?.dialect && !["postgres", "mysql"].includes(cfg.connection.dialect)) {
-    fail(`\`connection.dialect\` must be "postgres" or "mysql", got "${cfg.connection.dialect}"`);
+  if (cfg.connection?.dialect && !["postgres", "mysql", "sqlite"].includes(cfg.connection.dialect)) {
+    fail(`\`connection.dialect\` must be "postgres", "mysql" or "sqlite", got "${cfg.connection.dialect}"`);
   }
   const schema = cfg.connection?.schema;
   if (schema != null && typeof schema !== "string" && !(Array.isArray(schema) && schema.every((s) => typeof s === "string") && schema.length > 0)) {

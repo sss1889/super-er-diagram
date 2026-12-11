@@ -2,7 +2,7 @@
 name: super-er-diagram
 description: >
   Generate and maintain a two-layer ER diagram viewer (columns-free overview
-  + on-click table details) straight from a PostgreSQL/MySQL database. Use
+  + on-click table details) straight from a PostgreSQL/MySQL/SQLite database. Use
   when the user asks to visualize a DB schema, create/update an ER diagram,
   document tables, or review the schema of a growing project.
 ---
@@ -19,7 +19,7 @@ the real schema.
 
 ```bash
 # 1. Draft a config from the live database (once per project)
-npx super-er-diagram init          # uses $DATABASE_URL / .env, or pass --url postgres://…
+npx super-er-diagram init          # uses $DATABASE_URL / .env, or pass --url postgres://… | mysql://… | sqlite:app.db
 
 # 2. Generate the static site (re-run whenever the schema changes)
 npx super-er-diagram generate --out er-diagram

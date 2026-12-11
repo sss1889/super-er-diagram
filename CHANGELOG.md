@@ -30,6 +30,10 @@ break).
 - Several PostgreSQL schemas at once: `--schema public,billing` or
   `connection.schema: [public, billing]`. Tables outside the first schema
   are named `schema.table`.
+- SQLite: `--url sqlite:app.db` (also `file:./dev.db` or a bare path to a
+  `.db` / `.sqlite` / `.sqlite3` file), read with Node's built-in driver
+  (Node.js 22.5+). The "no database URL" hint lists SQLite files found in
+  the current directory.
 - Release workflow: version tags publish to npm with provenance.
 - DB integration tests against real PostgreSQL/MySQL in CI.
 
