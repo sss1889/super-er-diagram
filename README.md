@@ -34,7 +34,7 @@ database, so the diagram cannot drift from the real schema.
 ## Quick start
 
 ```bash
-# 1. Introspect your DB and draft a config (PostgreSQL or MySQL)
+# 1. Introspect your DB and draft a config (PostgreSQL, MySQL or SQLite)
 npx super-er-diagram init --url postgres://user:pass@localhost:5432/mydb
 
 # 2. Review the draft: assign each table a domain, fix roles, add one-line
@@ -63,6 +63,10 @@ variable named by `connection.envVar` in the config (default
 `DATABASE_URL`). A `.env` in the current directory is loaded automatically
 (already-set environment variables win). If no URL is found, the CLI scans
 the well-known local ports and tells you what it detected.
+
+SQLite needs no server: point `--url` at the file (`sqlite:app.db`,
+`file:./dev.db`, or just `./db.sqlite3`). It is read with Node's built-in
+driver, which needs Node.js 22.5 or newer.
 
 Credentials never go into the config file — it is meant to be committed.
 Only non-secret metadata does (written by `init` for you):
@@ -150,7 +154,8 @@ draft/extend the config, regenerate and hand you the diff.
 | `check`    | Fail (exit 1) when the config no longer matches the database |
 | `diff`     | Show what changed since a saved `schema.json` snapshot       |
 
-Common options: `--url <db-url>` (or `$DATABASE_URL`), `--schema <names>`
+Common options: `--url <db-url>` (or `$DATABASE_URL`; `postgres://`,
+`mysql://` or `sqlite:<file>`), `--schema <names>`
 (PostgreSQL schema, or several separated by commas; default `public`), `--from-json <schema.json>` (reuse the
 snapshot written by a previous run — handy in CI and tests), `--config <path>`,
 `--out <dir>`, `--no-schema-json` (omit the raw snapshot from the output).

@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { Socket } from "node:net";
 
 const KNOWN_PORTS: Array<{ port: number; label: string; scheme: string }> = [
@@ -21,13 +22,22 @@ function portOpen(port: number, timeoutMs = 300): Promise<boolean> {
 }
 
 /**
- * Best-effort scan of well-known local database ports, used only to enrich
+ * Best-effort scan of well-known local database ports and of SQLite files in
+ * the current directory, used only to enrich
  * the "no database URL" error with actionable hints. Never blocks long and
  * never fails.
  */
-export async function detectLocalDbHints(): Promise<string[]> {
+export async function detectLocalDbHints(cwd = process.cwd()): Promise<string[]> {
   const results = await Promise.all(KNOWN_PORTS.map((k) => portOpen(k.port)));
-  return KNOWN_PORTS.filter((_, i) => results[i]).map(
+  const hints = KNOWN_PORTS.filter((_, i) => results[i]).map(
     (k) => `${k.label} on localhost:${k.port} (try --url ${k.scheme}://USER:PASS@localhost:${k.port}/DBNAME)`,
   );
+  let files: string[] = [];
+  try {
+    files = readdirSync(cwd).filter((f) => /\.(db|sqlite3?)$/i.test(f));
+  } catch {
+    // unreadable cwd: no hint
+  }
+  for (const f of files.slice(0, 3)) hints.push(`SQLite file ${f} (try --url sqlite:${f})`);
+  return hints;
 }

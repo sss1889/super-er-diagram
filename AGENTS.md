@@ -2,7 +2,7 @@
 
 This repo ships **super-er-diagram**, a CLI + static viewer that generates a
 two-layer ER diagram (columns-free overview, on-click details) from a
-PostgreSQL/MySQL database.
+PostgreSQL/MySQL/SQLite database.
 
 ## Working on this repo
 
