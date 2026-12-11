@@ -1,0 +1,71 @@
+// Fictional blog schema used by the Prisma parser tests.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL") // not read
+}
+
+enum Role {
+  ADMIN  @map("admin")
+  AUTHOR @map("author")
+  READER
+
+  @@map("user_role")
+}
+
+/// People who can sign in.
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique @db.VarChar(255) /// Login address
+  /// Shown next to posts
+  name      String?
+  role      Role      @default(READER)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  profile   Profile?
+  posts     Post[]
+  comments  Comment[]
+
+  @@map("users")
+}
+
+model Profile {
+  id     Int    @id
+  userId Int    @unique(map: "profiles_user_key") @map("user_id")
+  bio    String @default("a // b")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Post {
+  id         Int        @id @default(autoincrement())
+  authorId   Int        @map("author_id")
+  title      String
+  embedding  Unsupported("vector(1536)")?
+  author     User       @relation(fields: [authorId], references: [id])
+  categories Category[]
+  comments   Comment[]
+
+  @@index([authorId, title(sort: Desc)])
+  @@map("posts")
+}
+
+model Category {
+  id    Int    @id
+  name  String
+  posts Post[]
+}
+
+model Comment {
+  postId   Int
+  authorId Int
+  body     String
+  post     Post   @relation(fields: [postId], references: [id])
+  author   User   @relation(fields: [authorId], references: [id], map: "comment_author")
+
+  @@id([postId, authorId])
+  @@unique(fields: [postId, body], map: "comment_body_once")
+}

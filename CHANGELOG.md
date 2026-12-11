@@ -34,6 +34,9 @@ break).
   `.db` / `.sqlite` / `.sqlite3` file), read with Node's built-in driver
   (Node.js 22.5+). The "no database URL" hint lists SQLite files found in
   the current directory.
+- Generate without a database: `--from-prisma <schema.prisma | dir>` and
+  `--from-sql <dump.sql>` (pg_dump, mysqldump, sqlite3 `.schema`,
+  hand-written DDL). `init` records the file as `connection.schemaFile`.
 - Release workflow: version tags publish to npm with provenance.
 - DB integration tests against real PostgreSQL/MySQL in CI.
 

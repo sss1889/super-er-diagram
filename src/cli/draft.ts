@@ -10,7 +10,7 @@ const q = (s: string) => JSON.stringify(s); // JSON strings are valid YAML scala
  * complete, working config: every table is listed with a heuristic role and
  * an empty description, waiting for review (see skills/super-er-diagram).
  */
-export function renderDraftConfig(raw: RawSchema, title: string): string {
+export function renderDraftConfig(raw: RawSchema, title: string, schemaFile?: string): string {
   const tables = raw.tables.filter((t) => !DEFAULT_EXCLUDES.has(t.name));
   const names = new Set(tables.map((t) => t.name));
   const within = (fk: RawForeignKey) => names.has(fk.table) && names.has(fk.refTable);
@@ -43,15 +43,24 @@ export function renderDraftConfig(raw: RawSchema, title: string): string {
     "#",
     `title: ${q(title)}`,
     "",
-    "# Non-secret connection metadata; the URL itself stays in the",
-    "# environment variable below (a .env in cwd is loaded automatically).",
-    "connection:",
-    `  dialect: ${raw.dialect}`,
-    ...(raw.dialect === "postgres"
-      ? [`  schema: ${raw.schemas && raw.schemas.length > 1 ? `[${raw.schemas.join(", ")}]` : (raw.schema ?? "public")}`]
-      : []),
-    "  envVar: DATABASE_URL",
-    "",
+    ...(schemaFile
+      ? [
+          "# The schema is read from this file (relative to this config), not from a database.",
+          "connection:",
+          `  schemaFile: ${q(schemaFile)}`,
+          "",
+        ]
+      : [
+          "# Non-secret connection metadata; the URL itself stays in the",
+          "# environment variable below (a .env in cwd is loaded automatically).",
+          "connection:",
+          `  dialect: ${raw.dialect}`,
+          ...(raw.dialect === "postgres"
+            ? [`  schema: ${raw.schemas && raw.schemas.length > 1 ? `[${raw.schemas.join(", ")}]` : (raw.schema ?? "public")}`]
+            : []),
+          "  envVar: DATABASE_URL",
+          "",
+        ]),
     hidden.length
       ? `hiddenFkColumns: [${hidden.join(", ")}]  # auto-suggested tenant keys — review`
       : "hiddenFkColumns: []",

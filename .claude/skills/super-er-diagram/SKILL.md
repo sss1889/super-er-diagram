@@ -45,6 +45,13 @@ commas (default from config, else `public`); tables outside the first schema
 are named `schema.table`. `--from-json <schema.json>` re-uses the snapshot written next to
 a previous `generate` output instead of connecting to a database.
 
+No database to connect to? If the project has a Prisma schema or a SQL
+schema dump, use that instead: `init --from-prisma prisma/schema.prisma` or
+`init --from-sql schema.sql`. `init` records the file in the config
+(`connection.schemaFile`), so later `generate` / `check` runs need no flags
+and no credentials. Prefer this over asking for a database URL when such a
+file is checked in and up to date.
+
 ## Workflow for the agent
 
 1. **No config yet?** Run `init`. It writes `super-er-diagram.config.yaml`

@@ -68,6 +68,24 @@ SQLite needs no server: point `--url` at the file (`sqlite:app.db`,
 `file:./dev.db`, or just `./db.sqlite3`). It is read with Node's built-in
 driver, which needs Node.js 22.5 or newer.
 
+### Without a database
+
+If the schema already lives in a file, no database needs to be running —
+handy in CI:
+
+```bash
+npx super-er-diagram init --from-prisma prisma/schema.prisma   # a file or a schema directory
+npx super-er-diagram init --from-sql schema.sql                # pg_dump -s, mysqldump -d, sqlite3 .schema, …
+```
+
+`init` records the file as `connection.schemaFile` in the config, so later
+runs are a plain `npx super-er-diagram generate`. A Prisma schema is read
+with its `@map` / `@@map` names (what the database holds), and implicit
+many-to-many relations show up as their `_AToB` join tables. A SQL dump is
+read statement by statement: `CREATE TABLE`, `ALTER TABLE … ADD CONSTRAINT`,
+`CREATE INDEX`, `CREATE TYPE … AS ENUM` and `COMMENT ON` are understood and
+everything else is skipped.
+
 Credentials never go into the config file — it is meant to be committed.
 Only non-secret metadata does (written by `init` for you):
 
@@ -156,7 +174,8 @@ draft/extend the config, regenerate and hand you the diff.
 
 Common options: `--url <db-url>` (or `$DATABASE_URL`; `postgres://`,
 `mysql://` or `sqlite:<file>`), `--schema <names>`
-(PostgreSQL schema, or several separated by commas; default `public`), `--from-json <schema.json>` (reuse the
+(PostgreSQL schema, or several separated by commas; default `public`), `--from-prisma <path>` / `--from-sql <path>`
+(read a schema file instead of a database), `--from-json <schema.json>` (reuse the
 snapshot written by a previous run — handy in CI and tests), `--config <path>`,
 `--out <dir>`, `--no-schema-json` (omit the raw snapshot from the output).
 
