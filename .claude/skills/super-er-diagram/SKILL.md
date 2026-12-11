@@ -26,6 +26,12 @@ npx super-er-diagram generate --out er-diagram
 
 # Serve locally
 npx serve er-diagram
+
+# Verify the config still matches the database (exit 1 on drift)
+npx super-er-diagram check
+
+# What changed since the last generate
+npx super-er-diagram diff --base er-diagram/schema.json
 ```
 
 Connection resolution: `--url` flag → env var named by `connection.envVar`
@@ -78,5 +84,11 @@ a previous `generate` output instead of connecting to a database.
 - Re-run `generate` in CI (or a pre-commit hook) so the viewer tracks
   migrations; it is deterministic given the same database + config.
 - After adding tables, `init --force` is destructive — instead add the new
-  tables to the existing config by hand (the CLI warns about uncategorized
-  tables, which is your TODO list).
+  tables to the existing config by hand. `check` lists exactly what is
+  missing or stale (tables without a config entry or a domain, config
+  entries for dropped tables); fix those until it exits 0.
+- Run `diff` before regenerating to see which tables, columns and FKs
+  changed since the last snapshot, and use it to decide which descriptions
+  need a second look. `--format markdown` suits a pull-request comment.
+- `check` belongs in CI next to the migrations: it fails the build when a
+  new table has not been classified.

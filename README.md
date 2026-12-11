@@ -128,11 +128,33 @@ draft/extend the config, regenerate and hand you the diff.
 | ---------- | ------------------------------------------------------------ |
 | `init`     | Introspect and write a draft `super-er-diagram.config.yaml`  |
 | `generate` | Build the static viewer into `--out` (default `er-diagram/`) |
+| `check`    | Fail (exit 1) when the config no longer matches the database |
+| `diff`     | Show what changed since a saved `schema.json` snapshot       |
 
 Common options: `--url <db-url>` (or `$DATABASE_URL`), `--schema <name>`
 (PostgreSQL schema, default `public`), `--from-json <schema.json>` (reuse the
 snapshot written by a previous run — handy in CI and tests), `--config <path>`,
 `--out <dir>`, `--no-schema-json` (omit the raw snapshot from the output).
+
+### Catching drift in CI
+
+`check` compares the config with the database and exits 1 when a table
+exists in one but not the other, or a table still has no domain. Run it in
+CI next to your migrations, so a pull request that adds a table cannot merge
+without classifying it:
+
+```bash
+npx super-er-diagram check            # add --strict to also fail on warnings
+```
+
+`diff` compares the current schema with the `schema.json` snapshot that
+`generate` wrote, and prints the added, removed and changed tables, columns
+and foreign keys. `--format markdown` is ready to paste into a pull-request
+comment; `--exit-code` exits 1 when anything changed.
+
+```bash
+npx super-er-diagram diff --base er-diagram/schema.json --format markdown
+```
 
 ## Data contract
 
