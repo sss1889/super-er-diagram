@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run typecheck
@@ -33,7 +33,8 @@ jobs:
             echo "::error::tag $GITHUB_REF_NAME != package.json $PKG_VERSION"
             exit 1
           fi
-      # Trusted publishing needs a newer npm than Node 20 bundles.
+      # Trusted publishing needs a newer npm than Node bundles; current npm
+      # in turn needs Node 22.22+, hence node-version 22 above.
       - run: npm install -g npm@latest
       - run: npm publish --access public
       - name: Create GitHub release
