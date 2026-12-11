@@ -21,6 +21,9 @@ break).
 - Viewer: the sidebar search also matches column names and column comments,
   and shows which columns matched.
 - Viewer: download the overview diagram as SVG or PNG.
+- Viewer: zoom the diagram with a trackpad pinch or Ctrl / ⌘ + wheel,
+  centred on the pointer, and drag the background to pan. The minimum zoom
+  drops from 40% to 20%.
 - Indexes and enum values are introspected (PostgreSQL and MySQL) and
   shown in the detail panel; unique columns get a `UQ` badge.
 - Foreign keys whose columns are unique are marked as 1:1 relations.

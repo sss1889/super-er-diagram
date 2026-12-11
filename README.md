@@ -22,7 +22,8 @@ super-er-diagram splits the two:
 
 The viewer is built for passing around: the selected table is part of the
 URL (`…/#table=orders`), the sidebar search matches column names as well as
-tables, and the overview downloads as SVG or PNG for design docs.
+tables, and the overview downloads as SVG or PNG for design docs. Pinch
+(or hold Ctrl / ⌘ and scroll) to zoom, drag the background to pan.
 
 Everything except the domain classification is generated straight from your
 database, so the diagram cannot drift from the real schema.

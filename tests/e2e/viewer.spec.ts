@@ -141,3 +141,54 @@ test("shows indexes, enum values and one-to-one relations in the detail panel", 
   await expect(panel).toContainText("via plan_id");
   await expect(panel).not.toContainText("via plan_id · 1:1");
 });
+
+test("zooms around the pointer with Ctrl + wheel and pans by dragging the background", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.goto(baseUrl);
+  const card = page.locator('div[title^="organizations"]');
+  await expect(card).toBeVisible();
+  const zoomLabel = page.getByTitle("Pinch, or hold Ctrl / ⌘ and scroll, to zoom");
+  await expect(zoomLabel).toHaveText("100%");
+
+  // zoom in on the card: it grows, and stays under the pointer
+  const before = (await card.boundingBox())!;
+  const px = before.x + before.width / 2, py = before.y + before.height / 2;
+  await page.mouse.move(px, py);
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -100);
+  await page.keyboard.up("Control");
+  await expect(zoomLabel).not.toHaveText("100%");
+  const after = (await card.boundingBox())!;
+  expect(after.width).toBeGreaterThan(before.width * 1.5);
+  expect(Math.abs(after.x + after.width / 2 - px)).toBeLessThan(3);
+  expect(Math.abs(after.y + after.height / 2 - py)).toBeLessThan(3);
+
+  // a plain wheel scrolls instead of zooming
+  const label = await zoomLabel.textContent();
+  await page.mouse.wheel(0, 60);
+  await expect(zoomLabel).toHaveText(label!);
+
+  // dragging the background moves the diagram and does not clear the selection
+  await card.click();
+  const panel = page.locator("aside").last();
+  await expect(panel).toContainText("organizations ·");
+  const scroller = page.locator("section .scroll");
+  const start = await scroller.evaluate((el) => ({ left: el.scrollLeft, top: el.scrollTop }));
+  const box = (await scroller.boundingBox())!;
+  const bx = box.x + 40, by = box.y + box.height - 40;
+  await page.mouse.move(bx, by);
+  await page.mouse.down();
+  await page.mouse.move(bx - 60, by - 50, { steps: 4 });
+  await page.mouse.up();
+  const end = await scroller.evaluate((el) => ({ left: el.scrollLeft, top: el.scrollTop }));
+  expect(end.left - start.left).toBeGreaterThan(40);
+  expect(end.top - start.top).toBeGreaterThan(30);
+  await expect(panel).toContainText("organizations ·");
+
+  // zooming out is clamped
+  await page.mouse.move(bx, by);
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 100);
+  await page.keyboard.up("Control");
+  await expect(zoomLabel).toHaveText("20%");
+});
