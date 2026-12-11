@@ -7,6 +7,8 @@ break).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
 ### Added
 
 - `check` command: exits 1 when the config no longer matches the database
@@ -40,13 +42,13 @@ break).
 - Generate without a database: `--from-prisma <schema.prisma | dir>` and
   `--from-sql <dump.sql>` (pg_dump, mysqldump, sqlite3 `.schema`,
   hand-written DDL). `init` records the file as `connection.schemaFile`.
-- Release workflow: version tags publish to npm with provenance.
-- DB integration tests against real PostgreSQL/MySQL in CI.
 
 ### Changed
 
 - `schema.json` snapshots carry indexes, enum values and constraint names.
   Older snapshots still load.
+- Releases are published from version tags with npm provenance; CI runs on
+  Node.js 22 and tests introspection against real PostgreSQL and MySQL.
 
 ## [0.1.0] - 2026-07-30
 
@@ -64,5 +66,6 @@ break).
 - Agent skills (SKILL.md) for Claude Code (`.claude/skills/`) and OpenAI
   Codex (`.codex/skills/`), plus `AGENTS.md`.
 
-[Unreleased]: https://github.com/sss1889/super-er-diagram/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/sss1889/super-er-diagram/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/sss1889/super-er-diagram/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/sss1889/super-er-diagram/releases/tag/v0.1.0
