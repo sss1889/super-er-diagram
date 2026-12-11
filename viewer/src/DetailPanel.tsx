@@ -1,9 +1,16 @@
 // Right pane for the selected table: columns, sample rows and FK links.
 import React, { useEffect, useState } from "react";
-import type { Domain, TableDef } from "../../src/core/types";
+import type { Domain, Relation, TableDef } from "../../src/core/types";
 import { Icon } from "./icons";
 import type { LiveSchema } from "./schema";
 import { MONO, SANS, domainLabel, roleChip, tableLabel } from "./theme";
+
+const GUESSED_NOTE = "Guessed from the column name — the database declares no foreign key here";
+
+/** e.g. "via user_id · 1:1 · guessed" */
+function relationNote(r: Relation): string {
+  return ["via " + r.column, r.unique ? "1:1" : "", r.inferred ? "guessed" : ""].filter(Boolean).join(" · ");
+}
 
 interface Props {
   schema: LiveSchema;
@@ -31,6 +38,7 @@ export function DetailPanel({ schema: S, table: t, onSelect, onStartResize }: Pr
   const h4: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "#1f2328", margin: "22px 0 8px", paddingBottom: 6, borderBottom: "1px solid #d1d9e0" };
   const refDot = (id: string) => (S.DOMAIN_BY_ID[S.TABLES_BY_ID[id]?.domain ?? ""] ?? {}).color || "#59636e";
   const label = tableLabel(t);
+  const badge: React.CSSProperties = { display: "inline-block", fontFamily: SANS, fontWeight: 500, fontSize: 9.5, lineHeight: "14px", padding: "0 5px", borderRadius: 999, marginLeft: 6 };
 
   return (
     <React.Fragment>
@@ -67,15 +75,19 @@ export function DetailPanel({ schema: S, table: t, onSelect, onStartResize }: Pr
               <tr key={c.name}>
                 <td style={{ ...tdBase, color: "#1f2328", fontWeight: c.pk ? 600 : 400 }}>
                   {c.name}
-                  {c.pk && <span style={{ display: "inline-block", fontFamily: SANS, fontWeight: 500, fontSize: 9.5, lineHeight: "14px", padding: "0 5px", borderRadius: 999, marginLeft: 6, color: "#9a6700", background: "#fff8c5", border: "1px solid #d4a72c66" }}>PK</span>}
-                  {c.fk && <span style={{ display: "inline-block", fontFamily: SANS, fontWeight: 500, fontSize: 9.5, lineHeight: "14px", padding: "0 5px", borderRadius: 999, marginLeft: 6, color: "#0969da", background: "#ddf4ff", border: "1px solid #54aeff66" }}>FK</span>}
+                  {c.pk && <span style={{ ...badge, color: "#9a6700", background: "#fff8c5", border: "1px solid #d4a72c66" }}>PK</span>}
+                  {c.fk && <span title={c.fkInferred ? GUESSED_NOTE : undefined} style={{ ...badge, color: "#0969da", background: c.fkInferred ? "#ffffff" : "#ddf4ff", border: c.fkInferred ? "1px dashed #54aeff" : "1px solid #54aeff66" }}>FK</span>}
+                  {c.unique && <span title="Unique: no two rows share a value" style={{ ...badge, color: "#1a7f37", background: "#dafbe1", border: "1px solid #4ac26b66" }}>UQ</span>}
                 </td>
                 <td style={{ ...tdBase, color: "#59636e" }}>{c.type}</td>
                 <td style={{ ...tdBase, color: "#818b98" }}>
                   {c.fk ? (
-                    <span onClick={() => onSelect(c.fk!)} style={{ cursor: "pointer", color: "#0969da" }}>→ {c.fk}</span>
+                    <span onClick={() => onSelect(c.fk!)} title={c.fkInferred ? GUESSED_NOTE : undefined} style={{ cursor: "pointer", color: "#0969da" }}>→ {c.fk}{c.fkInferred ? " (guessed)" : ""}</span>
                   ) : (
                     c.note || ""
+                  )}
+                  {c.enum && c.enum.length > 0 && (
+                    <div className="enum-values" style={{ marginTop: c.fk || c.note ? 4 : 0, color: "#59636e" }}>{c.enum.join(" | ")}</div>
                   )}
                 </td>
               </tr>
@@ -99,13 +111,30 @@ export function DetailPanel({ schema: S, table: t, onSelect, onStartResize }: Pr
           </React.Fragment>
         )}
 
+        {t.indexes && t.indexes.length > 0 && (
+          <React.Fragment>
+            <h4 style={h4}>Indexes ({t.indexes.length})</h4>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, fontFamily: MONO, fontSize: 12, border: "1px solid #d1d9e0", borderRadius: 6, overflow: "hidden" }}>
+              {t.indexes.map((ix, i) => (
+                <li key={ix.name} style={{ padding: "8px 10px", borderBottom: i === t.indexes!.length - 1 ? "none" : "1px solid #d1d9e0", display: "flex", justifyContent: "space-between", gap: 12, wordBreak: "break-all" }}>
+                  <span>
+                    {ix.columns.join(", ")}
+                    {ix.unique && <span style={{ ...badge, color: "#1a7f37", background: "#dafbe1", border: "1px solid #4ac26b66" }}>unique</span>}
+                  </span>
+                  <span style={{ color: "#818b98", fontSize: 11, textAlign: "right" }}>{ix.name}</span>
+                </li>
+              ))}
+            </ul>
+          </React.Fragment>
+        )}
+
         <h4 style={h4}>References ({outs.length}) → other tables</h4>
         {outs.length > 0 ? (
           <ul style={{ listStyle: "none", padding: 0, margin: 0, fontFamily: MONO, fontSize: 12, border: "1px solid #d1d9e0", borderRadius: 6, overflow: "hidden" }}>
             {outs.map((r, i) => (
               <li key={i} onClick={() => onSelect(r.to)} style={{ padding: "8px 10px", borderBottom: i === outs.length - 1 ? "none" : "1px solid #d1d9e0", display: "flex", justifyContent: "space-between", gap: 12, cursor: "pointer", wordBreak: "break-all" }}>
                 <span><span style={{ color: refDot(r.to) }}>●</span> {r.to}</span>
-                <span style={{ color: "#818b98", fontSize: 11, flexShrink: 0, whiteSpace: "nowrap" }}>via {r.column}</span>
+                <span style={{ color: "#818b98", fontSize: 11, flexShrink: 0, whiteSpace: "nowrap" }}>{relationNote(r)}</span>
               </li>
             ))}
           </ul>
@@ -117,7 +146,7 @@ export function DetailPanel({ schema: S, table: t, onSelect, onStartResize }: Pr
             {ins.map((r, i) => (
               <li key={i} onClick={() => onSelect(r.from)} style={{ padding: "8px 10px", borderBottom: i === ins.length - 1 ? "none" : "1px solid #d1d9e0", display: "flex", justifyContent: "space-between", gap: 12, cursor: "pointer", wordBreak: "break-all" }}>
                 <span><span style={{ color: refDot(r.from) }}>●</span> {r.from}</span>
-                <span style={{ color: "#818b98", fontSize: 11, flexShrink: 0, whiteSpace: "nowrap" }}>via {r.column}</span>
+                <span style={{ color: "#818b98", fontSize: 11, flexShrink: 0, whiteSpace: "nowrap" }}>{relationNote(r)}</span>
               </li>
             ))}
           </ul>

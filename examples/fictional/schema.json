@@ -24,6 +24,16 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "organizations_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        }
       ]
     },
     {
@@ -53,6 +63,23 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "users_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "users_email_key",
+          "columns": [
+            "email"
+          ],
+          "unique": true
+        }
       ]
     },
     {
@@ -78,9 +105,32 @@
         },
         {
           "name": "role",
-          "type": "varchar(16)",
+          "type": "membership_role",
           "nullable": false,
-          "pk": false
+          "pk": false,
+          "enumValues": [
+            "owner",
+            "admin",
+            "member"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "memberships_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "memberships_organization_id_user_id_key",
+          "columns": [
+            "organization_id",
+            "user_id"
+          ],
+          "unique": true
         }
       ]
     },
@@ -117,6 +167,23 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "api_keys_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "api_keys_token_hash_key",
+          "columns": [
+            "token_hash"
+          ],
+          "unique": true
+        }
       ]
     },
     {
@@ -151,6 +218,16 @@
           "type": "timestamptz",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "projects_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
         }
       ]
     },
@@ -205,6 +282,23 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "documents_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "documents_project_id_idx",
+          "columns": [
+            "project_id"
+          ],
+          "unique": false
+        }
       ]
     },
     {
@@ -240,6 +334,24 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "document_chunks_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "document_chunks_document_id_position_key",
+          "columns": [
+            "document_id",
+            "position"
+          ],
+          "unique": true
+        }
       ]
     },
     {
@@ -269,6 +381,23 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "embeddings_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "embeddings_chunk_id_key",
+          "columns": [
+            "chunk_id"
+          ],
+          "unique": true
+        }
       ]
     },
     {
@@ -292,6 +421,24 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "tags_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "tags_organization_id_name_key",
+          "columns": [
+            "organization_id",
+            "name"
+          ],
+          "unique": true
+        }
       ]
     },
     {
@@ -314,6 +461,24 @@
           "type": "bigint",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "document_tags_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "document_tags_document_id_tag_id_key",
+          "columns": [
+            "document_id",
+            "tag_id"
+          ],
+          "unique": true
         }
       ]
     },
@@ -356,6 +521,16 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "chat_sessions_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        }
       ]
     },
     {
@@ -375,9 +550,15 @@
         },
         {
           "name": "role",
-          "type": "varchar(12)",
+          "type": "message_role",
           "nullable": false,
-          "pk": false
+          "pk": false,
+          "enumValues": [
+            "system",
+            "user",
+            "assistant",
+            "tool"
+          ]
         },
         {
           "name": "content",
@@ -403,6 +584,24 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "messages_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "messages_session_id_created_at_idx",
+          "columns": [
+            "session_id",
+            "created_at"
+          ],
+          "unique": false
+        }
       ]
     },
     {
@@ -425,6 +624,16 @@
           "type": "bigint",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "message_citations_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
         }
       ]
     },
@@ -460,6 +669,16 @@
           "type": "text",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "message_feedbacks_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
         }
       ]
     },
@@ -502,6 +721,16 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "agents_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        }
       ]
     },
     {
@@ -527,9 +756,15 @@
         },
         {
           "name": "status",
-          "type": "varchar(16)",
+          "type": "run_status",
           "nullable": false,
-          "pk": false
+          "pk": false,
+          "enumValues": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed"
+          ]
         },
         {
           "name": "started_at",
@@ -542,6 +777,16 @@
           "type": "timestamptz",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "agent_runs_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
         }
       ]
     },
@@ -584,6 +829,16 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "tool_calls_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        }
       ]
     },
     {
@@ -613,6 +868,16 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "tools_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        }
       ]
     },
     {
@@ -635,6 +900,24 @@
           "type": "bigint",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "agent_tools_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "agent_tools_agent_id_tool_id_key",
+          "columns": [
+            "agent_id",
+            "tool_id"
+          ],
+          "unique": true
         }
       ]
     },
@@ -665,6 +948,16 @@
           "nullable": false,
           "pk": false
         }
+      ],
+      "indexes": [
+        {
+          "name": "plans_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        }
       ]
     },
     {
@@ -690,15 +983,38 @@
         },
         {
           "name": "status",
-          "type": "varchar(16)",
+          "type": "subscription_status",
           "nullable": false,
-          "pk": false
+          "pk": false,
+          "enumValues": [
+            "trialing",
+            "active",
+            "past_due",
+            "canceled"
+          ]
         },
         {
           "name": "current_period_end",
           "type": "date",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "subscriptions_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "subscriptions_organization_id_key",
+          "columns": [
+            "organization_id"
+          ],
+          "unique": true
         }
       ]
     },
@@ -734,6 +1050,16 @@
           "type": "date",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "invoices_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
         }
       ]
     },
@@ -775,6 +1101,24 @@
           "type": "timestamptz",
           "nullable": false,
           "pk": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "usage_logs_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "usage_logs_organization_id_created_at_idx",
+          "columns": [
+            "organization_id",
+            "created_at"
+          ],
+          "unique": false
         }
       ]
     }

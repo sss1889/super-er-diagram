@@ -15,8 +15,11 @@ const FIXTURE = [
      id              bigint PRIMARY KEY,
      organization_id bigint NOT NULL,
      plan            enum('free','pro') NOT NULL DEFAULT 'free',
-     email           text,
-     CONSTRAINT fk_users_org FOREIGN KEY (organization_id) REFERENCES organizations (id)
+     email           varchar(190),
+     nickname        varchar(60),
+     CONSTRAINT fk_users_org FOREIGN KEY (organization_id) REFERENCES organizations (id),
+     UNIQUE KEY uq_users_email (email),
+     KEY idx_users_org_plan (organization_id, plan)
    )`,
 ];
 
@@ -54,5 +57,19 @@ describe.skipIf(!URL)("mysql introspection (live database)", () => {
       refTable: "organizations",
       refColumn: "id",
     });
+  });
+
+  it("reads enum values, indexes and constraint names", () => {
+    const users = raw.tables.find((t) => t.name === "users")!;
+    expect(users.columns.find((c) => c.name === "plan")?.enumValues).toEqual(["free", "pro"]);
+    const byName = Object.fromEntries((users.indexes ?? []).map((ix) => [ix.name, ix]));
+    expect(byName.PRIMARY).toEqual({ name: "PRIMARY", columns: ["id"], unique: true, primary: true });
+    expect(byName.uq_users_email).toEqual({ name: "uq_users_email", columns: ["email"], unique: true });
+    expect(byName.idx_users_org_plan).toEqual({
+      name: "idx_users_org_plan",
+      columns: ["organization_id", "plan"],
+      unique: false,
+    });
+    expect(raw.foreignKeys.find((f) => f.table === "users")?.constraint).toBe("fk_users_org");
   });
 });

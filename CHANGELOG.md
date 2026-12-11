@@ -21,8 +21,22 @@ break).
 - Viewer: the sidebar search also matches column names and column comments,
   and shows which columns matched.
 - Viewer: download the overview diagram as SVG or PNG.
+- Indexes and enum values are introspected (PostgreSQL and MySQL) and
+  shown in the detail panel; unique columns get a `UQ` badge.
+- Foreign keys whose columns are unique are marked as 1:1 relations.
+- `inferForeignKeys: true` guesses relations from `*_id` column names for
+  databases without foreign-key constraints; they are drawn dashed. `init`
+  turns it on when it finds almost no declared constraints.
+- Several PostgreSQL schemas at once: `--schema public,billing` or
+  `connection.schema: [public, billing]`. Tables outside the first schema
+  are named `schema.table`.
 - Release workflow: version tags publish to npm with provenance.
 - DB integration tests against real PostgreSQL/MySQL in CI.
+
+### Changed
+
+- `schema.json` snapshots carry indexes, enum values and constraint names.
+  Older snapshots still load.
 
 ## [0.1.0] - 2026-07-30
 

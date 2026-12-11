@@ -42,8 +42,10 @@ async function loadRawSchema(opts: SourceOpts, connection: ConnectionConfig = {}
       ].join("\n"),
     );
   }
-  const schemaName = opts.schema ?? connection.schema ?? "public";
-  if (/^postgres(ql)?:/.test(url)) return introspectPostgres(url, schemaName);
+  const schemas = opts.schema
+    ? opts.schema.split(",").map((s) => s.trim()).filter(Boolean)
+    : (connection.schema ?? "public");
+  if (/^postgres(ql)?:/.test(url)) return introspectPostgres(url, schemas);
   if (/^mysql:/.test(url)) return introspectMysql(url);
   throw new Error(`unsupported database URL scheme: ${url.split(":")[0]}:// (postgres/mysql only)`);
 }
@@ -64,7 +66,7 @@ program
   .command("init")
   .description("introspect the database and write a draft config for review")
   .option("--url <url>", "database URL (postgres:// or mysql://; falls back to $DATABASE_URL)")
-  .option("--schema <name>", "PostgreSQL schema name (default: public)")
+  .option("--schema <names>", "PostgreSQL schema, or several separated by commas (default: public)")
   .option("--from-json <path>", "read a previously saved schema.json instead of a live database")
   .option("--config <path>", "config file to write", CONFIG_BASENAMES[0])
   .option("--force", "overwrite an existing config", false)
@@ -84,7 +86,7 @@ program
   .command("generate")
   .description("generate the static viewer site (index.html + assets + data.js)")
   .option("--url <url>", "database URL (postgres:// or mysql://; falls back to the configured env var)")
-  .option("--schema <name>", "PostgreSQL schema name (default: from config, else public)")
+  .option("--schema <names>", "PostgreSQL schema, or several separated by commas (default: from config, else public)")
   .option("--from-json <path>", "read a previously saved schema.json instead of a live database")
   .option("--config <path>", "config file (default: auto-detect in cwd)")
   .option("--out <dir>", "output directory", "er-diagram")
@@ -130,7 +132,7 @@ program
   .command("check")
   .description("verify the config still matches the database (exit 1 if it drifted)")
   .option("--url <url>", "database URL (postgres:// or mysql://; falls back to the configured env var)")
-  .option("--schema <name>", "PostgreSQL schema name (default: from config, else public)")
+  .option("--schema <names>", "PostgreSQL schema, or several separated by commas (default: from config, else public)")
   .option("--from-json <path>", "read a previously saved schema.json instead of a live database")
   .option("--config <path>", "config file (default: auto-detect in cwd)")
   .option("--strict", "treat warnings (missing descriptions, unknown roles, …) as failures", false)
@@ -159,7 +161,7 @@ program
   .description("show what changed in the schema since a saved schema.json snapshot")
   .option("--base <path>", "snapshot to compare against", "er-diagram/schema.json")
   .option("--url <url>", "database URL (postgres:// or mysql://; falls back to the configured env var)")
-  .option("--schema <name>", "PostgreSQL schema name (default: from config, else public)")
+  .option("--schema <names>", "PostgreSQL schema, or several separated by commas (default: from config, else public)")
   .option("--from-json <path>", "compare against this snapshot instead of a live database")
   .option("--config <path>", "config file (default: auto-detect in cwd)")
   .option("--format <format>", "text | markdown | json", "text")

@@ -2,6 +2,7 @@ import type { RawSchema } from "./types.js";
 import { ROLES } from "./types.js";
 import type { ErdConfig } from "./config.js";
 import { DEFAULT_EXCLUDES, UNCATEGORIZED_DOMAIN } from "./build.js";
+import { inferForeignKeys } from "./infer.js";
 
 export interface CheckIssue {
   /** Errors fail `check`; warnings only fail it under `--strict`. */
@@ -55,7 +56,9 @@ export function checkConfig(raw: RawSchema, config: ErdConfig): CheckIssue[] {
     }
   }
 
-  const fkColumns = new Set(raw.foreignKeys.map((fk) => fk.column));
+  const fkColumns = new Set(
+    [...raw.foreignKeys, ...(config.inferForeignKeys ? inferForeignKeys(raw) : [])].map((fk) => fk.column),
+  );
   for (const column of config.hiddenFkColumns ?? []) {
     if (!fkColumns.has(column)) {
       issues.push({

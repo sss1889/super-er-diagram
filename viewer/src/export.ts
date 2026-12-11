@@ -4,7 +4,7 @@
 import type { TableDef } from "../../src/core/types";
 import { connector, type Layout } from "./layout";
 import type { LiveSchema } from "./schema";
-import { MONO, SANS, domainLabel, domainShort, roleChip, tableLabel } from "./theme";
+import { GUESSED_DASH, MONO, SANS, domainLabel, domainShort, roleChip, tableLabel } from "./theme";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -91,7 +91,8 @@ export function diagramSvg(S: LiveSchema, layout: Layout): string {
     const a = tablePos[r.from], b = tablePos[r.to];
     if (!a || !b) continue;
     const stroke = S.DOMAIN_BY_ID[b.domain]?.color ?? "#59636e";
-    out.push(`<path d="${connector(a, b).d}" fill="none" stroke="${stroke}" stroke-width="0.9" stroke-opacity="0.45"/>`);
+    const dash = r.inferred ? ` stroke-dasharray="${GUESSED_DASH}"` : "";
+    out.push(`<path d="${connector(a, b).d}" fill="none" stroke="${stroke}" stroke-width="0.9" stroke-opacity="0.45"${dash}/>`);
   }
 
   for (const t of S.TABLES) {

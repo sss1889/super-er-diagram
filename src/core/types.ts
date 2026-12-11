@@ -30,8 +30,20 @@ export interface ColumnDef {
   pk?: boolean;
   /** Referenced table id when this column is a foreign key. */
   fk?: string;
+  /** The `fk` target was guessed from the column name; the database has no constraint. */
+  fkInferred?: boolean;
   nullable?: boolean;
+  /** The column alone is covered by a unique index. */
+  unique?: boolean;
+  /** Allowed values when the column has an enum type. */
+  enum?: string[];
   note?: string;
+}
+
+export interface IndexDef {
+  name: string;
+  columns: string[];
+  unique?: boolean;
 }
 
 export interface TableDef {
@@ -44,6 +56,8 @@ export interface TableDef {
   /** One-line description shown in the detail panel. */
   desc?: string;
   columns: ColumnDef[];
+  /** Secondary indexes (the primary key is on the columns already). */
+  indexes?: IndexDef[];
   rows?: number;
   sample?: Array<Record<string, unknown>>;
 }
@@ -52,6 +66,10 @@ export interface Relation {
   from: string;
   to: string;
   column: string;
+  /** The referencing columns are unique, so this is one-to-one rather than one-to-many. */
+  unique?: boolean;
+  /** Guessed from the column name; the database has no constraint. */
+  inferred?: boolean;
 }
 
 export interface SchemaData {
@@ -80,12 +98,26 @@ export interface RawColumn {
   nullable: boolean;
   pk: boolean;
   comment?: string;
+  /** Allowed values when the column has an enum type. */
+  enumValues?: string[];
+}
+
+export interface RawIndex {
+  name: string;
+  /** Key columns in index order; an expression key is listed as "(expression)". */
+  columns: string[];
+  unique: boolean;
+  primary?: boolean;
+  /** Partial or expression index: its uniqueness does not cover every row. */
+  partial?: boolean;
 }
 
 export interface RawTable {
+  /** Qualified as `schema.table` for tables outside the first introspected schema. */
   name: string;
   comment?: string;
   columns: RawColumn[];
+  indexes?: RawIndex[];
 }
 
 export interface RawForeignKey {
@@ -93,12 +125,16 @@ export interface RawForeignKey {
   column: string;
   refTable: string;
   refColumn: string;
+  /** Constraint name; groups the columns of a composite key. */
+  constraint?: string;
 }
 
 export interface RawSchema {
   dialect: "postgres" | "mysql";
   database?: string;
   schema?: string;
+  /** Every introspected schema, first one first, when there is more than one. */
+  schemas?: string[];
   tables: RawTable[];
   foreignKeys: RawForeignKey[];
   introspectedAt: string;

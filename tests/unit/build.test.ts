@@ -89,6 +89,98 @@ describe("buildSchemaData", () => {
   });
 });
 
+describe("buildSchemaData: indexes, enums and guessed relations", () => {
+  const fk = (table: string, column: string, refTable: string, constraint?: string) => ({
+    table,
+    column,
+    refTable,
+    refColumn: "id",
+    ...(constraint ? { constraint } : {}),
+  });
+
+  it("marks relations whose referencing columns are unique as one-to-one", () => {
+    const raw = rawSchema({
+      tables: [
+        tbl("users"),
+        tbl("profiles", ["id", "user_id"], {
+          indexes: [
+            { name: "profiles_pkey", columns: ["id"], unique: true, primary: true },
+            { name: "profiles_user_id_key", columns: ["user_id"], unique: true },
+          ],
+        }),
+        tbl("posts", ["id", "user_id"], {
+          indexes: [{ name: "posts_user_id_idx", columns: ["user_id"], unique: false }],
+        }),
+        tbl("drafts", ["id", "user_id"], {
+          indexes: [{ name: "drafts_one_open", columns: ["user_id"], unique: true, partial: true }],
+        }),
+      ],
+      foreignKeys: [fk("profiles", "user_id", "users"), fk("posts", "user_id", "users"), fk("drafts", "user_id", "users")],
+    });
+    const schema = buildSchemaData(raw, {});
+    const rel = Object.fromEntries(schema.RELATIONS.map((r) => [r.from, r]));
+    expect(rel.profiles.unique).toBe(true);
+    expect(rel.posts.unique).toBeUndefined();
+    expect(rel.drafts.unique).toBeUndefined();
+
+    const profiles = schema.TABLES.find((t) => t.id === "profiles")!;
+    expect(profiles.columns.find((c) => c.name === "user_id")?.unique).toBe(true);
+    expect(profiles.columns.find((c) => c.name === "id")?.unique).toBeUndefined();
+    expect(profiles.indexes).toEqual([{ name: "profiles_user_id_key", columns: ["user_id"], unique: true }]);
+    expect(schema.TABLES.find((t) => t.id === "users")!.indexes).toBeUndefined();
+  });
+
+  it("judges a composite foreign key as a whole", () => {
+    const raw = rawSchema({
+      tables: [
+        { name: "stock", columns: [col("warehouse_id", { pk: true }), col("sku_id", { pk: true })] },
+        tbl("counts", ["id", "warehouse_id", "sku_id"], {
+          indexes: [{ name: "counts_key", columns: ["warehouse_id", "sku_id"], unique: true }],
+        }),
+        tbl("moves", ["id", "warehouse_id", "sku_id"], {
+          indexes: [{ name: "moves_wh", columns: ["warehouse_id", "sku_id", "id"], unique: true }],
+        }),
+      ],
+      foreignKeys: [
+        { table: "counts", column: "warehouse_id", refTable: "stock", refColumn: "warehouse_id", constraint: "c1" },
+        { table: "counts", column: "sku_id", refTable: "stock", refColumn: "sku_id", constraint: "c1" },
+        { table: "moves", column: "warehouse_id", refTable: "stock", refColumn: "warehouse_id", constraint: "m1" },
+        { table: "moves", column: "sku_id", refTable: "stock", refColumn: "sku_id", constraint: "m1" },
+      ],
+    });
+    const schema = buildSchemaData(raw, {});
+    expect(schema.RELATIONS.filter((r) => r.from === "counts").every((r) => r.unique)).toBe(true);
+    expect(schema.RELATIONS.filter((r) => r.from === "moves").some((r) => r.unique)).toBe(false);
+  });
+
+  it("passes enum values through to the columns", () => {
+    const raw = rawSchema({
+      tables: [{ name: "users", columns: [col("id"), col("plan", { type: "plan_kind", enumValues: ["free", "pro"] })] }],
+    });
+    const schema = buildSchemaData(raw, {});
+    expect(schema.TABLES[0].columns[1]).toEqual({ name: "plan", type: "plan_kind", enum: ["free", "pro"] });
+  });
+
+  it("guesses relations from column names only when asked to", () => {
+    const raw = rawSchema({
+      tables: [tbl("users"), tbl("teams"), tbl("posts", ["id", "user_id", "team_id"])],
+      foreignKeys: [fk("posts", "team_id", "teams")],
+    });
+    expect(buildSchemaData(raw, {}).RELATIONS).toEqual([{ from: "posts", to: "teams", column: "team_id" }]);
+
+    const schema = buildSchemaData(raw, { inferForeignKeys: true });
+    expect(schema.RELATIONS).toEqual([
+      { from: "posts", to: "teams", column: "team_id" },
+      { from: "posts", to: "users", column: "user_id", inferred: true },
+    ]);
+    const posts = schema.TABLES.find((t) => t.id === "posts")!;
+    expect(posts.columns.find((c) => c.name === "user_id")).toMatchObject({ fk: "users", fkInferred: true });
+    expect(posts.columns.find((c) => c.name === "team_id")?.fkInferred).toBeUndefined();
+    // guessed relations count toward the role heuristics too
+    expect(schema.TABLES.find((t) => t.id === "users")!.role).toBe("master");
+  });
+});
+
 describe("emitDataJs", () => {
   it("emits a script that derives lookup maps onto window.SCHEMA", () => {
     const raw = rawSchema({

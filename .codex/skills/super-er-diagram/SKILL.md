@@ -40,8 +40,9 @@ automatically. After `init` has written the `connection:` block, plain
 `npx super-er-diagram generate` with no flags is enough. If no URL resolves,
 the error lists database ports detected on localhost — use that hint, but
 ask the user for credentials rather than guessing them.
-`--schema <name>` selects a PostgreSQL schema (default from config, else
-`public`). `--from-json <schema.json>` re-uses the snapshot written next to
+`--schema <names>` selects a PostgreSQL schema, or several separated by
+commas (default from config, else `public`); tables outside the first schema
+are named `schema.table`. `--from-json <schema.json>` re-uses the snapshot written next to
 a previous `generate` output instead of connecting to a database.
 
 ## Workflow for the agent
@@ -63,6 +64,11 @@ a previous `generate` output instead of connecting to a database.
    - **hiddenFkColumns** — tenant-scope keys (e.g. `organization_id`)
      present on most tables. `init` pre-suggests candidates; keep them
      hidden or the diagram becomes a hairball. Panel links are unaffected.
+   - **inferForeignKeys** — when the database declares few or no foreign
+     keys, `init` sets this to `true` and relations are guessed from `*_id`
+     column names (drawn dashed, labelled "guessed"). Treat them as hints:
+     check a few against the application code before describing tables in
+     terms of them, and set it to `false` if the guesses mislead.
    - **columns** (optional) — pin the cluster grid; strongly-coupled domains
      belong in adjacent columns.
 3. **Generate and verify.** Run `generate`, serve the output, and check:

@@ -23,8 +23,11 @@ export interface TableConfig {
 export interface ConnectionConfig {
   /** Informative; the URL scheme is authoritative at connect time. */
   dialect?: "postgres" | "mysql";
-  /** PostgreSQL schema name (default "public"). */
-  schema?: string;
+  /**
+   * PostgreSQL schema name (default "public"), or a list of them. Tables
+   * outside the first one are named `schema.table`.
+   */
+  schema?: string | string[];
   /** Environment variable holding the database URL (default "DATABASE_URL"). */
   envVar?: string;
 }
@@ -39,6 +42,11 @@ export interface ErdConfig {
   connection?: ConnectionConfig;
   /** FK columns drawn without arrows (tenant scope keys etc.). */
   hiddenFkColumns?: string[];
+  /**
+   * Guess foreign keys from `*_id` column names where the database declares
+   * none. Guessed relations are drawn dashed.
+   */
+  inferForeignKeys?: boolean;
   /** Table names to exclude entirely (in addition to built-in migration tables). */
   exclude?: string[];
   /** Explicit cluster layout: outer array = columns, inner = domain ids. */
@@ -79,6 +87,13 @@ function validateConfig(cfg: ErdConfig, path: string): ErdConfig {
   };
   if (cfg.connection?.dialect && !["postgres", "mysql"].includes(cfg.connection.dialect)) {
     fail(`\`connection.dialect\` must be "postgres" or "mysql", got "${cfg.connection.dialect}"`);
+  }
+  const schema = cfg.connection?.schema;
+  if (schema != null && typeof schema !== "string" && !(Array.isArray(schema) && schema.every((s) => typeof s === "string") && schema.length > 0)) {
+    fail("`connection.schema` must be a schema name or a non-empty list of names");
+  }
+  if (cfg.inferForeignKeys != null && typeof cfg.inferForeignKeys !== "boolean") {
+    fail("`inferForeignKeys` must be true or false");
   }
   if (cfg.columns) {
     if (!Array.isArray(cfg.columns) || cfg.columns.some((c) => !Array.isArray(c))) {
