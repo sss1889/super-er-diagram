@@ -78,8 +78,9 @@ With that in place, day-to-day regeneration is just `npx super-er-diagram genera
 
 ## How it stays honest
 
-Tables, columns, types and foreign keys are read from `pg_catalog` /
-`information_schema` on every `generate`. Humans (or AI) maintain only what
+Tables, columns, types, foreign keys, indexes and enum values are read from
+`pg_catalog` / `information_schema` on every `generate`. A foreign key whose
+columns are unique shows up as a 1:1 relation. Humans (or AI) maintain only what
 the database cannot tell you, in one YAML file:
 
 ```yaml
@@ -96,6 +97,20 @@ tables:
     role: hub # hub | tx | child | master | log | join
     description: "Sellable items. Parent of variants and prices."
 ```
+
+Two more switches, both optional:
+
+```yaml
+# The database declares no (or few) foreign keys? Guess them from *_id
+# column names. Guessed relations are drawn dashed and labelled as such.
+inferForeignKeys: true
+
+connection:
+  schema: [public, billing] # several PostgreSQL schemas at once
+```
+
+With several schemas, tables of the first one keep their bare name and the
+others are named `schema.table` (`billing.invoices`), in the config as well.
 
 Anything you don't classify lands in an _Uncategorized_ cluster and the CLI
 warns about it — that's your TODO list, not a crash.
@@ -135,8 +150,8 @@ draft/extend the config, regenerate and hand you the diff.
 | `check`    | Fail (exit 1) when the config no longer matches the database |
 | `diff`     | Show what changed since a saved `schema.json` snapshot       |
 
-Common options: `--url <db-url>` (or `$DATABASE_URL`), `--schema <name>`
-(PostgreSQL schema, default `public`), `--from-json <schema.json>` (reuse the
+Common options: `--url <db-url>` (or `$DATABASE_URL`), `--schema <names>`
+(PostgreSQL schema, or several separated by commas; default `public`), `--from-json <schema.json>` (reuse the
 snapshot written by a previous run — handy in CI and tests), `--config <path>`,
 `--out <dir>`, `--no-schema-json` (omit the raw snapshot from the output).
 

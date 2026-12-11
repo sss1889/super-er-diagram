@@ -130,3 +130,14 @@ test("downloads the diagram as SVG and PNG", async ({ page }) => {
   expect(bytes.subarray(1, 4).toString()).toBe("PNG");
   expect(bytes.length).toBeGreaterThan(20_000);
 });
+
+test("shows indexes, enum values and one-to-one relations in the detail panel", async ({ page }) => {
+  await page.goto(baseUrl + "#table=subscriptions");
+  const panel = page.locator("aside").last();
+  await expect(panel).toContainText("Indexes (1)");
+  await expect(panel).toContainText("subscriptions_organization_id_key");
+  await expect(panel.locator(".enum-values")).toHaveText("trialing | active | past_due | canceled");
+  await expect(panel).toContainText("via organization_id · 1:1");
+  await expect(panel).toContainText("via plan_id");
+  await expect(panel).not.toContainText("via plan_id · 1:1");
+});

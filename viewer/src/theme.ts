@@ -5,6 +5,9 @@ export const SANS =
 export const MONO =
   "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace";
 
+/** Dash pattern for relations guessed from column names (no constraint in the database). */
+export const GUESSED_DASH = "5 4";
+
 export const domainLabel = (d: Domain): string => d.label ?? d.jp ?? d.id;
 export const tableLabel = (t: TableDef): string => t.label ?? t.jp ?? "";
 export const domainShort = (d: Domain): string => d.short ?? d.id.slice(0, 3).toUpperCase();

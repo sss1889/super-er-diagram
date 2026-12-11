@@ -50,4 +50,21 @@ describe("renderDraftConfig", () => {
     const cfg = YAML.parse(renderDraftConfig(sparse, "t"));
     expect(cfg.hiddenFkColumns).toEqual([]);
   });
+
+  it("switches relation guessing on when the database declares almost no foreign keys", () => {
+    const bare = rawSchema({
+      tables: [tbl("users"), tbl("posts", ["id", "user_id"]), tbl("comments", ["id", "post_id", "user_id"])],
+    });
+    const cfg = YAML.parse(renderDraftConfig(bare, "t"));
+    expect(cfg.inferForeignKeys).toBe(true);
+    expect(cfg.tables.users.role).toBe("master");
+    expect(YAML.parse(renderDraftConfig(raw, "t")).inferForeignKeys).toBeUndefined();
+  });
+
+  it("lists every schema and quotes qualified table names", () => {
+    const multi = rawSchema({ schemas: ["public", "billing"], tables: [tbl("users"), tbl("billing.invoices")] });
+    const cfg = YAML.parse(renderDraftConfig(multi, "t"));
+    expect(cfg.connection.schema).toEqual(["public", "billing"]);
+    expect(Object.keys(cfg.tables)).toEqual(["users", "billing.invoices"]);
+  });
 });

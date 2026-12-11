@@ -3,7 +3,7 @@ import React from "react";
 import type { TableDef } from "../../src/core/types";
 import { connector, type Layout, type Rect } from "./layout";
 import type { LiveSchema } from "./schema";
-import { MONO, SANS, domainLabel, roleChip, tableLabel } from "./theme";
+import { GUESSED_DASH, MONO, SANS, domainLabel, roleChip, tableLabel } from "./theme";
 
 interface Props {
   schema: LiveSchema;
@@ -68,7 +68,7 @@ export function Diagram({ schema: S, layout, selected, hover, zoom, onSelect, on
         const dim = focus ? 0.05 : 0.28;
         const stroke = DOMAIN_BY_ID[b.domain]?.color ?? "#59636e";
         const { d } = connector(a, b);
-        return <path key={i} d={d} fill="none" stroke={stroke} strokeWidth={0.9} strokeOpacity={dim} />;
+        return <path key={i} d={d} fill="none" stroke={stroke} strokeWidth={0.9} strokeOpacity={dim} strokeDasharray={r.inferred ? GUESSED_DASH : undefined} />;
       })}
     </g>
   );
@@ -79,7 +79,7 @@ export function Diagram({ schema: S, layout, selected, hover, zoom, onSelect, on
         const a = tablePos[r.from], b = tablePos[r.to];
         if (!a || !b) return null;
         const { d } = connector(a, b);
-        return <path key={i} d={d} fill="none" stroke="#0969da" strokeWidth={1.8} strokeOpacity={0.95} markerEnd="url(#er-arrow-focus)" />;
+        return <path key={i} d={d} fill="none" stroke="#0969da" strokeWidth={1.8} strokeOpacity={0.95} strokeDasharray={r.inferred ? GUESSED_DASH : undefined} markerEnd="url(#er-arrow-focus)" />;
       })}
     </g>
   ) : null;

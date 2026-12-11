@@ -80,8 +80,9 @@ connection:
 
 ## 図が乖離しない仕組み
 
-テーブル・カラム・型・外部キーは `generate` のたびに `pg_catalog` /
-`information_schema` から読み直します。人間（またはAI）が保守するのは
+テーブル・カラム・型・外部キー・インデックス・enum の値は `generate` の
+たびに `pg_catalog` / `information_schema` から読み直します。外部キーの
+カラムがユニークなら、その関係は 1:1 として表示されます。人間（またはAI）が保守するのは
 データベースからは分からないことだけで、YAMLファイル一つに収まります:
 
 ```yaml
@@ -98,6 +99,21 @@ tables:
     role: hub # hub | tx | child | master | log | join
     description: "販売商品。バリアントと価格の親。"
 ```
+
+任意のスイッチがあと二つあります:
+
+```yaml
+# データベースに外部キー制約が（ほとんど）ない場合、*_id というカラム名から
+# 関係を推測します。推測した関係は破線で描かれ、その旨が表示されます。
+inferForeignKeys: true
+
+connection:
+  schema: [public, billing] # 複数の PostgreSQL スキーマをまとめて読む
+```
+
+複数スキーマのとき、先頭のスキーマのテーブルは名前そのまま、それ以外は
+`schema.table`（例: `billing.invoices`）という名前になります。設定ファイルの
+キーも同じです。
 
 分類していないテーブルは _Uncategorized_ クラスタに入り、CLIが警告します —
 クラッシュではなく、それがあなたのTODOリストです。
@@ -137,8 +153,8 @@ curl -fsSL --create-dirs -o .claude/skills/super-er-diagram/SKILL.md \
 | `check`    | 設定がデータベースと合っていなければ失敗（終了コード 1）           |
 | `diff`     | 保存済みの `schema.json` スナップショットからの変更を表示          |
 
-主なオプション: `--url <db-url>`、`--schema <name>`（PostgreSQLスキーマ、
-デフォルトは config → `public`）、`--from-json <schema.json>`（前回の
+主なオプション: `--url <db-url>`、`--schema <names>`（PostgreSQLスキーマ。
+カンマ区切りで複数指定可、デフォルトは config → `public`）、`--from-json <schema.json>`（前回の
 実行が出力したスナップショットを再利用 — CIやテストで便利）、
 `--config <path>`、`--out <dir>`、`--no-schema-json`（生スナップショットを
 出力に含めない）。

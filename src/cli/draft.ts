@@ -1,4 +1,5 @@
-import type { RawSchema } from "../core/types.js";
+import type { RawForeignKey, RawSchema } from "../core/types.js";
+import { inferForeignKeys } from "../core/infer.js";
 import { DEFAULT_EXCLUDES, UNCATEGORIZED_DOMAIN } from "../core/build.js";
 import { guessHiddenFkColumns, guessRole } from "../core/classify.js";
 
@@ -12,7 +13,13 @@ const q = (s: string) => JSON.stringify(s); // JSON strings are valid YAML scala
 export function renderDraftConfig(raw: RawSchema, title: string): string {
   const tables = raw.tables.filter((t) => !DEFAULT_EXCLUDES.has(t.name));
   const names = new Set(tables.map((t) => t.name));
-  const fks = raw.foreignKeys.filter((fk) => names.has(fk.table) && names.has(fk.refTable));
+  const within = (fk: RawForeignKey) => names.has(fk.table) && names.has(fk.refTable);
+  const declared = raw.foreignKeys.filter(within);
+  const guessed = inferForeignKeys(raw).filter(within);
+  // With (almost) no declared constraints the diagram would have no arrows;
+  // switch the name-based guess on when it clearly finds more.
+  const infer = guessed.length > 0 && declared.length * 4 < guessed.length;
+  const fks = infer ? [...declared, ...guessed] : declared;
 
   const stats = new Map<string, { incoming: number; outgoing: number }>();
   for (const t of tables) stats.set(t.name, { incoming: 0, outgoing: 0 });
@@ -40,13 +47,23 @@ export function renderDraftConfig(raw: RawSchema, title: string): string {
     "# environment variable below (a .env in cwd is loaded automatically).",
     "connection:",
     `  dialect: ${raw.dialect}`,
-    ...(raw.dialect === "postgres" ? [`  schema: ${raw.schema ?? "public"}`] : []),
+    ...(raw.dialect === "postgres"
+      ? [`  schema: ${raw.schemas && raw.schemas.length > 1 ? `[${raw.schemas.join(", ")}]` : (raw.schema ?? "public")}`]
+      : []),
     "  envVar: DATABASE_URL",
     "",
     hidden.length
       ? `hiddenFkColumns: [${hidden.join(", ")}]  # auto-suggested tenant keys — review`
       : "hiddenFkColumns: []",
     "",
+    ...(infer
+      ? [
+          `# Only ${declared.length} foreign-key constraints are declared, so relations are guessed`,
+          "# from *_id column names (drawn dashed). Set to false to show declared ones only.",
+          "inferForeignKeys: true",
+          "",
+        ]
+      : []),
     "domains:",
     `  ${UNCATEGORIZED_DOMAIN}: { name: "Uncategorized", neutral: true }`,
     "",
@@ -56,7 +73,7 @@ export function renderDraftConfig(raw: RawSchema, title: string): string {
   for (const t of tables) {
     const s = stats.get(t.name)!;
     const role = guessRole(t.name, { ...s, columnCount: t.columns.length });
-    lines.push(`  ${t.name}:`);
+    lines.push(`  ${/^[A-Za-z_][A-Za-z0-9_]*$/.test(t.name) ? t.name : q(t.name)}:`);
     lines.push(`    domain: ${UNCATEGORIZED_DOMAIN}`);
     lines.push(`    role: ${role}  # guess (in:${s.incoming} out:${s.outgoing})`);
     lines.push(`    description: ${q(t.comment ?? "")}`);
