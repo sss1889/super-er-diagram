@@ -4,7 +4,9 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { fileURLToPath } from "node:url";
 import { basename, resolve } from "node:path";
 import type { RawSchema } from "../core/types.js";
-import { buildSchemaData, emitDataJs } from "../core/build.js";
+import { buildSchemaData, DEFAULT_EXCLUDES, emitDataJs } from "../core/build.js";
+import { checkConfig } from "../core/check.js";
+import { diffRawSchemas, formatDiffMarkdown, formatDiffText, isEmptyDiff } from "../core/diff.js";
 import { CONFIG_BASENAMES, findConfig, loadConfig, type ConnectionConfig } from "../core/config.js";
 import { introspectPostgres } from "../introspect/postgres.js";
 import { introspectMysql } from "../introspect/mysql.js";
@@ -45,6 +47,8 @@ async function loadRawSchema(opts: SourceOpts, connection: ConnectionConfig = {}
   if (/^mysql:/.test(url)) return introspectMysql(url);
   throw new Error(`unsupported database URL scheme: ${url.split(":")[0]}:// (postgres/mysql only)`);
 }
+
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 loadDotEnv();
 
@@ -121,6 +125,71 @@ program
         ") — host it where your schema is allowed to be seen",
     );
   });
+
+program
+  .command("check")
+  .description("verify the config still matches the database (exit 1 if it drifted)")
+  .option("--url <url>", "database URL (postgres:// or mysql://; falls back to the configured env var)")
+  .option("--schema <name>", "PostgreSQL schema name (default: from config, else public)")
+  .option("--from-json <path>", "read a previously saved schema.json instead of a live database")
+  .option("--config <path>", "config file (default: auto-detect in cwd)")
+  .option("--strict", "treat warnings (missing descriptions, unknown roles, …) as failures", false)
+  .action(async (opts: SourceOpts & { config?: string; strict: boolean }) => {
+    const configPath = opts.config ? resolve(opts.config) : findConfig(process.cwd());
+    if (!configPath) throw new Error("no config found (run `init` to draft one)");
+    const config = loadConfig(configPath);
+    const raw = await loadRawSchema(opts, config.connection);
+    const issues = checkConfig(raw, config);
+    const errors = issues.filter((i) => i.level === "error");
+    const warnings = issues.filter((i) => i.level === "warning");
+    for (const i of errors) console.error(`error: ${i.message}`);
+    for (const i of warnings) console.warn(`warning: ${i.message}`);
+    const failed = errors.length > 0 || (opts.strict && warnings.length > 0);
+    console.log(
+      failed
+        ? `check failed: ${count(errors.length, "error")}, ${count(warnings.length, "warning")} — update ${basename(configPath)}`
+        : `check passed: ${raw.tables.length} tables match ${basename(configPath)}` +
+            (warnings.length ? ` (${count(warnings.length, "warning")})` : ""),
+    );
+    if (failed) process.exitCode = 1;
+  });
+
+program
+  .command("diff")
+  .description("show what changed in the schema since a saved schema.json snapshot")
+  .option("--base <path>", "snapshot to compare against", "er-diagram/schema.json")
+  .option("--url <url>", "database URL (postgres:// or mysql://; falls back to the configured env var)")
+  .option("--schema <name>", "PostgreSQL schema name (default: from config, else public)")
+  .option("--from-json <path>", "compare against this snapshot instead of a live database")
+  .option("--config <path>", "config file (default: auto-detect in cwd)")
+  .option("--format <format>", "text | markdown | json", "text")
+  .option("--exit-code", "exit 1 when the schema changed", false)
+  .action(
+    async (opts: SourceOpts & { base: string; config?: string; format: string; exitCode: boolean }) => {
+      if (!["text", "markdown", "json"].includes(opts.format)) {
+        throw new Error(`unknown --format "${opts.format}" (text | markdown | json)`);
+      }
+      const basePath = resolve(opts.base);
+      if (!existsSync(basePath)) {
+        throw new Error(
+          `${basePath} not found: pass --base <schema.json> (\`generate\` writes one into its output directory)`,
+        );
+      }
+      const before = JSON.parse(readFileSync(basePath, "utf8")) as RawSchema;
+      const configPath = opts.config ? resolve(opts.config) : findConfig(process.cwd());
+      const config = configPath ? loadConfig(configPath) : {};
+      const after = await loadRawSchema(opts, config.connection);
+      const diff = diffRawSchemas(before, after, new Set([...DEFAULT_EXCLUDES, ...(config.exclude ?? [])]));
+      process.stdout.write(
+        opts.format === "json"
+          ? JSON.stringify(diff, null, 2) + "\n"
+          : opts.format === "markdown"
+            ? formatDiffMarkdown(diff)
+            : formatDiffText(diff),
+      );
+      if (opts.exitCode && !isEmptyDiff(diff)) process.exitCode = 1;
+    },
+  );
 
 program.parseAsync().catch((err: unknown) => {
   console.error(`error: ${err instanceof Error ? err.message : String(err)}`);

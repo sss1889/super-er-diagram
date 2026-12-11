@@ -9,6 +9,12 @@ break).
 
 ### Added
 
+- `check` command: exits 1 when the config no longer matches the database
+  (tables missing from the config, stale config entries, tables without a
+  domain); `--strict` also fails on warnings.
+- `diff` command: shows added, removed and changed tables, columns and
+  foreign keys since a saved `schema.json` snapshot, as text, Markdown or
+  JSON.
 - Release workflow: version tags publish to npm with provenance.
 - DB integration tests against real PostgreSQL/MySQL in CI.
 

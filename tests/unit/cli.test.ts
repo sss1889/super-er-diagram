@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,5 +53,55 @@ describe("CLI generate --no-schema-json", () => {
     );
     expect(existsSync(join(out, "data.js"))).toBe(true);
     expect(existsSync(join(out, "schema.json"))).toBe(false);
+  });
+});
+
+function run(args: string[], cwd = exampleDir): { status: number; stdout: string; stderr: string } {
+  const r = spawnSync("node", [cli, ...args], { cwd, encoding: "utf8" });
+  return { status: r.status ?? -1, stdout: r.stdout, stderr: r.stderr };
+}
+
+describe("CLI check", () => {
+  it("passes for the fictional example", () => {
+    const r = run(["check", "--from-json", "schema.json", "--strict"]);
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("check passed: 23 tables");
+  });
+
+  it("exits 1 when a table is missing from the config", () => {
+    const dir = mkdtempSync(join(tmpdir(), "serd-check-"));
+    const raw = JSON.parse(readFileSync(join(exampleDir, "schema.json"), "utf8"));
+    raw.tables.push({ name: "brand_new", columns: [] });
+    writeFileSync(join(dir, "schema.json"), JSON.stringify(raw));
+    const r = run([
+      "check",
+      "--from-json",
+      join(dir, "schema.json"),
+      "--config",
+      join(exampleDir, "super-er-diagram.config.yaml"),
+    ]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('table "brand_new" is in the database but not in the config');
+  });
+});
+
+describe("CLI diff", () => {
+  it("reports no changes against the same snapshot", () => {
+    const r = run(["diff", "--base", "schema.json", "--from-json", "schema.json", "--exit-code"]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("no schema changes\n");
+  });
+
+  it("prints the changes and honours --exit-code", () => {
+    const dir = mkdtempSync(join(tmpdir(), "serd-diff-"));
+    const raw = JSON.parse(readFileSync(join(exampleDir, "schema.json"), "utf8"));
+    raw.tables.push({ name: "brand_new", columns: [{ name: "id", type: "bigint", nullable: false, pk: true }] });
+    writeFileSync(join(dir, "after.json"), JSON.stringify(raw));
+    const args = ["diff", "--base", "schema.json", "--from-json", join(dir, "after.json")];
+    expect(run(args).status).toBe(0);
+    const r = run([...args, "--exit-code", "--format", "markdown"]);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain("- `brand_new` (1 column)");
   });
 });

@@ -129,12 +129,34 @@ curl -fsSL --create-dirs -o .claude/skills/super-er-diagram/SKILL.md \
 | ---------- | ------------------------------------------------------------------ |
 | `init`     | イントロスペクトして `super-er-diagram.config.yaml` の下書きを作成 |
 | `generate` | 静的ビューワを `--out` に生成（デフォルト `er-diagram/`）          |
+| `check`    | 設定がデータベースと合っていなければ失敗（終了コード 1）           |
+| `diff`     | 保存済みの `schema.json` スナップショットからの変更を表示          |
 
 主なオプション: `--url <db-url>`、`--schema <name>`（PostgreSQLスキーマ、
 デフォルトは config → `public`）、`--from-json <schema.json>`（前回の
 実行が出力したスナップショットを再利用 — CIやテストで便利）、
 `--config <path>`、`--out <dir>`、`--no-schema-json`（生スナップショットを
 出力に含めない）。
+
+### CIでずれを検知する
+
+`check` は設定とデータベースを比べ、片方にしかないテーブルや、ドメインが
+まだ決まっていないテーブルがあると終了コード 1 で終わります。
+マイグレーションと同じ CI で回しておくと、テーブルを足したプルリクエストは
+分類を済ませるまでマージできません。
+
+```bash
+npx super-er-diagram check            # --strict を付けると警告でも失敗
+```
+
+`diff` は、`generate` が書き出した `schema.json` スナップショットと現在の
+スキーマを比べ、追加・削除・変更されたテーブル、カラム、外部キーを表示します。
+`--format markdown` はプルリクエストのコメントにそのまま貼れる形式です。
+`--exit-code` を付けると、変更があったときに終了コード 1 で終わります。
+
+```bash
+npx super-er-diagram diff --base er-diagram/schema.json --format markdown
+```
 
 ## データ契約
 
