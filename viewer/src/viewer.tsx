@@ -14,6 +14,7 @@ import type { TableDef } from "../../src/core/types";
 import { AboutPanel } from "./AboutPanel";
 import { DetailPanel } from "./DetailPanel";
 import { Diagram } from "./Diagram";
+import { downloadPng, downloadSvg } from "./export";
 import { Icon } from "./icons";
 import { computeLayout } from "./layout";
 import { toLiveSchema, type LiveSchema } from "./schema";
@@ -37,9 +38,16 @@ function store(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* ignore */ }
 }
 
+// The selected table lives in the URL (`#table=orders`) so a view can be shared.
+function readHash(): string | null {
+  const m = /^#table=(.+)$/.exec(window.location.hash);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch { return null; }
+}
+
 export function Viewer() {
   const [schema, setSchema] = useState<LiveSchema | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(readHash);
   const [hover, setHover] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [zoom, setZoom] = useState(1);
@@ -67,6 +75,37 @@ export function Viewer() {
   }, []);
 
   const layout = useMemo(() => (schema ? computeLayout(schema) : null), [schema]);
+
+  const select = useCallback((id: string | null) => {
+    setSelected(id);
+    if (readHash() === id) return;
+    const { pathname, search: query } = window.location;
+    window.history.pushState(null, "", id ? `#table=${encodeURIComponent(id)}` : pathname + query);
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setSelected(readHash());
+    window.addEventListener("popstate", sync);
+    window.addEventListener("hashchange", sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("hashchange", sync);
+    };
+  }, []);
+
+  // Bring the selected table into view: it may be off-screen when arriving
+  // from a link or the sidebar, or hidden by the detail panel opening.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !selected || !layout) return;
+    const card = [...el.querySelectorAll<HTMLElement>("[data-table]")].find((n) => n.dataset.table === selected);
+    if (!card) return;
+    const c = card.getBoundingClientRect(), v = el.getBoundingClientRect();
+    const pad = 32;
+    const dx = c.left < v.left + pad ? c.left - v.left - pad : c.right > v.right - pad ? c.right - v.right + pad : 0;
+    const dy = c.top < v.top + pad ? c.top - v.top - pad : c.bottom > v.bottom - pad ? c.bottom - v.bottom + pad : 0;
+    if (dx || dy) el.scrollBy({ left: dx, top: dy, behavior: "smooth" });
+  }, [selected, layout]);
 
   const toggleLeft = () => { store("serd.leftOpen", leftOpen ? "0" : "1"); setLeftOpen(!leftOpen); };
   const toggleRight = () => { store("serd.aboutOpen", rightOpen ? "0" : "1"); setRightOpen(!rightOpen); };
@@ -128,6 +167,7 @@ export function Viewer() {
   const hasAbout = ready && !hasSelection && rightOpen;
   const rightCollapsed = !hasSelection && !rightOpen;
   const rightWpx = hasSelection ? `${panelWidth}px` : rightOpen ? "316px" : "36px";
+  const toolbarPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", background: "#ffffff", border: "1px solid #d1d9e0", borderRadius: 6, boxShadow: "0 1px 0 rgba(31,35,40,.04)", overflow: "hidden", fontSize: 12 };
   const zoomBtn: React.CSSProperties = { padding: "5px 10px", cursor: "pointer", borderRight: "1px solid #d1d9e0", color: "#1f2328" };
 
   return (
@@ -153,7 +193,7 @@ export function Viewer() {
             selected={selected}
             openDomains={openDomains}
             onSearch={setSearch}
-            onSelect={setSelected}
+            onSelect={select}
             onHover={setHover}
             onToggleDomain={toggleDomain}
             onCollapse={toggleLeft}
@@ -167,7 +207,7 @@ export function Viewer() {
         {/* CENTER: ER diagram */}
         <section style={{ flex: 1, minWidth: 0, position: "relative", overflow: "hidden", background: "#ffffff" }}>
           {ready ? (
-            <Diagram schema={S} layout={layout} selected={selected} hover={hover} zoom={zoom} onSelect={setSelected} onHover={setHover} scrollRef={scrollRef} />
+            <Diagram schema={S} layout={layout} selected={selected} hover={hover} zoom={zoom} onSelect={select} onHover={setHover} scrollRef={scrollRef} />
           ) : (
             <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#818b98", fontSize: 13 }}>
               loading schema… (is data.js present?)
@@ -175,12 +215,23 @@ export function Viewer() {
           )}
 
           {/* zoom controls */}
-          <div style={{ position: "absolute", top: 14, left: 14, zIndex: 5, display: "inline-flex", alignItems: "center", background: "#ffffff", border: "1px solid #d1d9e0", borderRadius: 6, boxShadow: "0 1px 0 rgba(31,35,40,.04)", overflow: "hidden", fontSize: 12 }}>
-            <span onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP))} style={zoomBtn}>−</span>
-            <span style={{ fontFamily: MONO, fontSize: 11, color: "#59636e", padding: "0 8px", minWidth: 46, textAlign: "center", borderRight: "1px solid #d1d9e0" }}>{Math.round(zoom * 100)}%</span>
-            <span onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_STEP))} style={zoomBtn}>+</span>
-            <span onClick={zoomFit} style={zoomBtn}>fit</span>
-            <span onClick={() => setZoom(1)} style={{ ...zoomBtn, borderRight: "none" }}>1:1</span>
+          <div style={{ position: "absolute", top: 14, left: 14, zIndex: 5, display: "flex", gap: 8 }}>
+            <div style={toolbarPill}>
+              <span onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP))} style={zoomBtn}>−</span>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: "#59636e", padding: "0 8px", minWidth: 46, textAlign: "center", borderRight: "1px solid #d1d9e0" }}>{Math.round(zoom * 100)}%</span>
+              <span onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_STEP))} style={zoomBtn}>+</span>
+              <span onClick={zoomFit} style={zoomBtn}>fit</span>
+              <span onClick={() => setZoom(1)} style={{ ...zoomBtn, borderRight: "none" }}>1:1</span>
+            </div>
+
+            {/* image export */}
+            {ready && (
+              <div style={toolbarPill}>
+                <span style={{ display: "inline-flex", padding: "0 4px 0 9px", color: "#59636e" }}>{Icon.download("currentColor")}</span>
+                <span onClick={() => downloadSvg(S, layout)} title="Download the diagram as an SVG image" className="hb-soft" style={zoomBtn}>SVG</span>
+                <span onClick={() => { void downloadPng(S, layout).catch((err) => console.error(err)); }} title="Download the diagram as a PNG image" className="hb-soft" style={{ ...zoomBtn, borderRight: "none" }}>PNG</span>
+              </div>
+            )}
           </div>
 
           {/* hover chip */}
@@ -196,7 +247,7 @@ export function Viewer() {
         {/* RIGHT: About (default) / Detail (selected) / collapsed */}
         <aside style={{ width: rightWpx, flexShrink: 0, borderLeft: "1px solid #d1d9e0", background: "#ffffff", position: "relative", display: "flex", flexDirection: "column", minHeight: 0 }}>
           {hasAbout && <AboutPanel schema={S} onCollapse={toggleRight} />}
-          {ready && selectedTable && <DetailPanel schema={S} table={selectedTable} onSelect={setSelected} onStartResize={startResize} />}
+          {ready && selectedTable && <DetailPanel schema={S} table={selectedTable} onSelect={select} onStartResize={startResize} />}
           {rightCollapsed && (
             <div onClick={toggleRight} title="Open About" className="hb-soft" style={{ width: "100%", height: "100%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#59636e" }}>
               {Icon.chevL("currentColor")}

@@ -15,6 +15,12 @@ break).
 - `diff` command: shows added, removed and changed tables, columns and
   foreign keys since a saved `schema.json` snapshot, as text, Markdown or
   JSON.
+- Viewer: the selected table is kept in the URL (`#table=<name>`), with a
+  copy-link button in the detail panel; opening such a link scrolls the
+  table into view.
+- Viewer: the sidebar search also matches column names and column comments,
+  and shows which columns matched.
+- Viewer: download the overview diagram as SVG or PNG.
 - Release workflow: version tags publish to npm with provenance.
 - DB integration tests against real PostgreSQL/MySQL in CI.
 

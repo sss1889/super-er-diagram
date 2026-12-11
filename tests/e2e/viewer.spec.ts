@@ -58,7 +58,9 @@ test.afterAll(async () => {
 test("renders the overview and opens the detail panel", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (msg) => {
-    if (msg.type() === "error" && !msg.text().includes("favicon")) errors.push(msg.text());
+    // Full Chromium asks for a favicon; the 404 names it only in the location.
+    const favicon = msg.text().includes("favicon") || msg.location().url.endsWith("/favicon.ico");
+    if (msg.type() === "error" && !favicon) errors.push(msg.text());
   });
   page.on("pageerror", (err) => errors.push(String(err)));
 
@@ -84,4 +86,47 @@ test("renders the overview and opens the detail panel", async ({ page }) => {
   await expect(panel).toContainText("organizations ·");
 
   expect(errors).toEqual([]);
+});
+
+test("opens the table named in the URL and keeps the URL in sync", async ({ page }) => {
+  await page.goto(baseUrl + "#table=usage_logs");
+  const panel = page.locator("aside").last();
+  await expect(panel).toContainText("usage_logs ·");
+
+  await page.locator('div[title^="projects"]').click();
+  await expect(panel).toContainText("projects · 5 cols");
+  expect(new URL(page.url()).hash).toBe("#table=projects");
+
+  await page.goBack();
+  await expect(panel).toContainText("usage_logs ·");
+
+  await page.locator('span[title="Close"]').click();
+  await expect(panel).not.toContainText("usage_logs ·");
+  expect(new URL(page.url()).hash).toBe("");
+});
+
+test("search finds tables by column name", async ({ page }) => {
+  await page.goto(baseUrl);
+  const sidebar = page.locator("aside").first();
+  await page.getByPlaceholder("Search tables and columns…").fill("email");
+  await expect(sidebar.locator(".tbl-item")).toHaveCount(1);
+  await expect(sidebar.locator(".tbl-item")).toContainText("users");
+  await expect(sidebar.locator(".col-hits")).toHaveText("email");
+});
+
+test("downloads the diagram as SVG and PNG", async ({ page }) => {
+  await page.goto(baseUrl);
+  await expect(page.locator('div[title^="projects"]')).toBeVisible();
+
+  const [svg] = await Promise.all([page.waitForEvent("download"), page.getByText("SVG", { exact: true }).click()]);
+  expect(svg.suggestedFilename()).toBe("starup-example-ai.svg");
+  const svgText = await readFile((await svg.path())!, "utf8");
+  expect(svgText).toContain("<svg ");
+  expect(svgText).toContain("organizations");
+
+  const [png] = await Promise.all([page.waitForEvent("download"), page.getByText("PNG", { exact: true }).click()]);
+  expect(png.suggestedFilename()).toBe("starup-example-ai.png");
+  const bytes = await readFile((await png.path())!);
+  expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+  expect(bytes.length).toBeGreaterThan(20_000);
 });
