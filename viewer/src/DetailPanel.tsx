@@ -1,5 +1,5 @@
 // Right pane for the selected table: columns, sample rows and FK links.
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { Domain, TableDef } from "../../src/core/types";
 import { Icon } from "./icons";
 import type { LiveSchema } from "./schema";
@@ -13,6 +13,14 @@ interface Props {
 }
 
 export function DetailPanel({ schema: S, table: t, onSelect, onStartResize }: Props) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => setCopied(false), [t.id]);
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(window.location.href).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    });
+  };
   const d = S.DOMAIN_BY_ID[t.domain] ?? ({ id: t.domain, color: "#59636e" } as Domain);
   const rb = roleChip(t);
   const outs = S.NEIGHBOURS[t.id]?.out ?? [];
@@ -27,7 +35,10 @@ export function DetailPanel({ schema: S, table: t, onSelect, onStartResize }: Pr
   return (
     <React.Fragment>
       <div onMouseDown={onStartResize} title="Drag to resize" style={{ position: "absolute", left: -3, top: 0, bottom: 0, width: 6, cursor: "ew-resize", zIndex: 31 }} />
-      <span onClick={() => onSelect(null)} title="Close" className="hb-inset" style={{ position: "absolute", top: 14, right: 16, width: 28, height: 28, display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#59636e", cursor: "pointer", borderRadius: 6, zIndex: 32 }}>
+      <span onClick={copyLink} title={copied ? "Link copied" : "Copy a link to this table"} className="hb-inset" style={{ position: "absolute", top: 14, right: 50, width: 28, height: 28, display: "inline-flex", alignItems: "center", justifyContent: "center", color: copied ? "#1a7f37" : "#59636e", cursor: "pointer", borderRadius: 6, zIndex: 32 }}>
+      {copied ? Icon.check("currentColor") : Icon.link("currentColor")}
+    </span>
+    <span onClick={() => onSelect(null)} title="Close" className="hb-inset" style={{ position: "absolute", top: 14, right: 16, width: 28, height: 28, display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#59636e", cursor: "pointer", borderRadius: 6, zIndex: 32 }}>
         {Icon.close("currentColor")}
       </span>
       <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid #d1d9e0", background: "#f6f8fa" }}>

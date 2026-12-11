@@ -20,6 +20,10 @@ super-er-diagram splits the two:
 - **Details on click** — columns, types, PK/FK badges and cross-links open
   in a side panel, one table at a time.
 
+The viewer is built for passing around: the selected table is part of the
+URL (`…/#table=orders`), the sidebar search matches column names as well as
+tables, and the overview downloads as SVG or PNG for design docs.
+
 Everything except the domain classification is generated straight from your
 database, so the diagram cannot drift from the real schema.
 

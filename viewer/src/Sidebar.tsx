@@ -1,8 +1,16 @@
 // Left pane: searchable tables tree grouped by domain.
 import React from "react";
+import type { TableDef } from "../../src/core/types";
 import { Icon } from "./icons";
 import type { LiveSchema } from "./schema";
 import { MONO, domainLabel, tableLabel } from "./theme";
+
+/** Names of the columns whose name or note contains `q` (lowercased). */
+function matchingColumns(t: TableDef, q: string): string[] {
+  return t.columns
+    .filter((c) => c.name.toLowerCase().includes(q) || (c.note ?? "").toLowerCase().includes(q))
+    .map((c) => c.name);
+}
 
 interface Props {
   schema: LiveSchema | null;
@@ -21,9 +29,16 @@ export function Sidebar({ schema: S, search, selected, openDomains, onSearch, on
   const q = search.trim().toLowerCase();
   const groups = !ready ? [] : S!.DOMAINS.map((d) => {
     const all = S!.TABLES.filter((t) => t.domain === d.id);
-    const tables = all.filter(
-      (t) => !q || t.id.includes(q) || tableLabel(t).toLowerCase().includes(q) || (t.desc ?? "").toLowerCase().includes(q),
-    );
+    const tables = all
+      .map((t) => ({ t, hits: q ? matchingColumns(t, q) : [] }))
+      .filter(
+        ({ t, hits }) =>
+          !q ||
+          hits.length > 0 ||
+          t.id.toLowerCase().includes(q) ||
+          tableLabel(t).toLowerCase().includes(q) ||
+          (t.desc ?? "").toLowerCase().includes(q),
+      );
     return { d, tables };
   }).filter((g) => !q || g.tables.length > 0);
 
@@ -40,7 +55,7 @@ export function Sidebar({ schema: S, search, selected, openDomains, onSearch, on
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6, background: "#ffffff", border: "1px solid #d1d9e0", borderRadius: 6, padding: "5px 8px" }}>
           {Icon.search("#59636e")}
-          <input type="text" placeholder="Go to table…" value={search} onChange={(e) => onSearch(e.target.value)} style={{ flex: 1, border: "none", outline: "none", background: "transparent", fontSize: 13, color: "#1f2328", fontFamily: "inherit" }} />
+          <input type="text" placeholder="Search tables and columns…" value={search} onChange={(e) => onSearch(e.target.value)} style={{ flex: 1, border: "none", outline: "none", background: "transparent", fontSize: 13, color: "#1f2328", fontFamily: "inherit" }} />
         </div>
       </div>
 
@@ -55,16 +70,23 @@ export function Sidebar({ schema: S, search, selected, openDomains, onSearch, on
               <div style={{ flex: 1 }} />
               <span style={{ background: "#afb8c133", color: "#59636e", fontSize: 12, fontWeight: 500, lineHeight: "18px", padding: "0 7px", borderRadius: 999 }}>{tables.length}</span>
             </div>
-            {open && tables.map((t) => {
+            {open && tables.map(({ t, hits }) => {
               const isSel = selected === t.id;
               return (
                 <div key={t.id} onClick={() => onSelect(t.id)} onMouseEnter={() => onHover(t.id)} onMouseLeave={() => onHover(null)}
                   className={"tbl-item" + (isSel ? " is-sel" : "")}
-                  style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 12px 5px 31px", fontSize: 13, cursor: "pointer", borderLeft: "2px solid", borderLeftColor: isSel ? "#0969da" : "transparent", background: isSel ? "#ddf4ff" : undefined }}>
-                  <span style={{ display: "inline-flex", flexShrink: 0, color: isSel ? "#0969da" : d.color }}>{Icon.table("currentColor")}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, color: isSel ? "#0969da" : "#1f2328", fontWeight: isSel ? 600 : 400 }}>{t.id}</span>
-                  {t.role === "hub" && (
-                    <span title="hub table" style={{ marginLeft: "auto", flexShrink: 0, display: "inline-flex", color: "#9a6700" }}>{Icon.star("currentColor")}</span>
+                  style={{ padding: "5px 12px 5px 31px", fontSize: 13, cursor: "pointer", borderLeft: "2px solid", borderLeftColor: isSel ? "#0969da" : "transparent", background: isSel ? "#ddf4ff" : undefined }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ display: "inline-flex", flexShrink: 0, color: isSel ? "#0969da" : d.color }}>{Icon.table("currentColor")}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, color: isSel ? "#0969da" : "#1f2328", fontWeight: isSel ? 600 : 400 }}>{t.id}</span>
+                    {t.role === "hub" && (
+                      <span title="hub table" style={{ marginLeft: "auto", flexShrink: 0, display: "inline-flex", color: "#9a6700" }}>{Icon.star("currentColor")}</span>
+                    )}
+                  </div>
+                  {hits.length > 0 && (
+                    <div className="col-hits" title={hits.join(", ")} style={{ fontFamily: MONO, fontSize: 11, color: "#59636e", paddingLeft: 22, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {hits.slice(0, 3).join(", ")}{hits.length > 3 ? ` +${hits.length - 3}` : ""}
+                    </div>
                   )}
                 </div>
               );

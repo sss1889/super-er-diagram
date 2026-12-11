@@ -132,6 +132,7 @@ function nodeCard(
   return (
     <div
       key={t.id}
+      data-table={t.id}
       title={t.id + (label ? " · " + label : "")}
       onMouseEnter={() => onHover(t.id)}
       onMouseLeave={() => onHover(null)}
