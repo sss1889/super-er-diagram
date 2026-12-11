@@ -30,6 +30,12 @@ export interface ConnectionConfig {
   schema?: string | string[];
   /** Environment variable holding the database URL (default "DATABASE_URL"). */
   envVar?: string;
+  /**
+   * Read the schema from this file instead of a database: a Prisma schema
+   * (file or directory), a SQL dump or a schema.json snapshot. Relative to
+   * the config file.
+   */
+  schemaFile?: string;
 }
 
 export interface ErdConfig {
@@ -91,6 +97,9 @@ function validateConfig(cfg: ErdConfig, path: string): ErdConfig {
   const schema = cfg.connection?.schema;
   if (schema != null && typeof schema !== "string" && !(Array.isArray(schema) && schema.every((s) => typeof s === "string") && schema.length > 0)) {
     fail("`connection.schema` must be a schema name or a non-empty list of names");
+  }
+  if (cfg.connection?.schemaFile != null && typeof cfg.connection.schemaFile !== "string") {
+    fail("`connection.schemaFile` must be a path");
   }
   if (cfg.inferForeignKeys != null && typeof cfg.inferForeignKeys !== "boolean") {
     fail("`inferForeignKeys` must be true or false");

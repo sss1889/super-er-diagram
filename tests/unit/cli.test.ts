@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -103,5 +103,41 @@ describe("CLI diff", () => {
     const r = run([...args, "--exit-code", "--format", "markdown"]);
     expect(r.status).toBe(1);
     expect(r.stdout).toContain("- `brand_new` (1 column)");
+  });
+});
+
+describe("CLI file sources", () => {
+  const fixtures = join(root, "tests/fixtures");
+
+  it("drafts a config from a Prisma schema and regenerates from the recorded file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "serd-prisma-"));
+    mkdirSync(join(dir, "prisma"));
+    copyFileSync(join(fixtures, "schema.prisma"), join(dir, "prisma/schema.prisma"));
+    expect(run(["init", "--from-prisma", "prisma/schema.prisma"], dir).status).toBe(0);
+    const config = readFileSync(join(dir, "super-er-diagram.config.yaml"), "utf8");
+    expect(config).toContain('schemaFile: "prisma/schema.prisma"');
+    expect(config).not.toContain("envVar");
+
+    // no flags and no DATABASE_URL: the config alone says where the schema is
+    const r = run(["generate", "--out", "out"], dir);
+    expect(r.status).toBe(0);
+    const S = evalDataJs(readFileSync(join(dir, "out/data.js"), "utf8")).SCHEMA;
+    expect(S.TABLES.map((t: { id: string }) => t.id)).toContain("_CategoryToPost");
+    expect(S.RELATIONS).toHaveLength(6);
+  });
+
+  it("reads a SQL dump", () => {
+    const out = mkdtempSync(join(tmpdir(), "serd-sql-"));
+    const r = run(["generate", "--from-sql", join(fixtures, "pg_dump.sql"), "--out", out], out);
+    expect(r.status).toBe(0);
+    const S = evalDataJs(readFileSync(join(out, "data.js"), "utf8")).SCHEMA;
+    expect(S.TABLES).toHaveLength(4);
+    expect(S.RELATIONS).toHaveLength(4);
+  });
+
+  it("reports a missing schema file", () => {
+    const r = run(["generate", "--from-sql", "nope.sql"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("schema file not found");
   });
 });

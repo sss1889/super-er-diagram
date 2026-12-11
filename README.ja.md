@@ -71,6 +71,23 @@ SQLite はサーバーが要りません。`--url` にファイルを指定し�
 読み取りには Node.js 組み込みのドライバを使うため、Node.js 22.5 以上が
 必要です。
 
+### データベースなしで使う
+
+スキーマがすでにファイルにあるなら、データベースを起動する必要はありません。
+CI で便利です。
+
+```bash
+npx super-er-diagram init --from-prisma prisma/schema.prisma   # ファイル、またはスキーマのディレクトリ
+npx super-er-diagram init --from-sql schema.sql                # pg_dump -s、mysqldump -d、sqlite3 .schema など
+```
+
+`init` はそのファイルを設定の `connection.schemaFile` に記録するので、
+以降は `npx super-er-diagram generate` だけで再生成できます。Prisma スキーマは
+`@map` / `@@map` の名前（データベース上の名前）で読み、暗黙の多対多は
+`_AToB` という中間テーブルとして現れます。SQL ダンプは文ごとに読みます。
+`CREATE TABLE`、`ALTER TABLE … ADD CONSTRAINT`、`CREATE INDEX`、
+`CREATE TYPE … AS ENUM`、`COMMENT ON` を解釈し、それ以外は読み飛ばします。
+
 認証情報は設定ファイルには書きません — 設定ファイルはコミットする前提の
 ものです。書くのは秘密でないメタ情報だけで、`init` が自動で書き込みます:
 
@@ -159,7 +176,8 @@ curl -fsSL --create-dirs -o .claude/skills/super-er-diagram/SKILL.md \
 | `diff`     | 保存済みの `schema.json` スナップショットからの変更を表示          |
 
 主なオプション: `--url <db-url>`、`--schema <names>`（PostgreSQLスキーマ。
-カンマ区切りで複数指定可、デフォルトは config → `public`）、`--from-json <schema.json>`（前回の
+カンマ区切りで複数指定可、デフォルトは config → `public`）、`--from-prisma <path>` / `--from-sql <path>`（データベースの
+代わりにスキーマのファイルを読む）、`--from-json <schema.json>`（前回の
 実行が出力したスナップショットを再利用 — CIやテストで便利）、
 `--config <path>`、`--out <dir>`、`--no-schema-json`（生スナップショットを
 出力に含めない）。
