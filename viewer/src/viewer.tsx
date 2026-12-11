@@ -9,7 +9,7 @@
 // Legacy hand-written data.js files (with `jp` labels and no layout
 // hints) render unchanged.
 // ============================================================
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TableDef } from "../../src/core/types";
 import { AboutPanel } from "./AboutPanel";
 import { DetailPanel } from "./DetailPanel";
@@ -22,7 +22,8 @@ import { Sidebar } from "./Sidebar";
 import { MONO, SANS, tableLabel } from "./theme";
 
 const PANEL_MIN = 360, PANEL_MAX = 960;
-const ZOOM_MIN = 0.4, ZOOM_MAX = 2.5, ZOOM_STEP = 0.15;
+const ZOOM_MIN = 0.2, ZOOM_MAX = 2.5, ZOOM_STEP = 0.15;
+const clampZoom = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
 
 function readFlag(key: string): boolean {
   try { return localStorage.getItem(key) !== "0"; } catch { return true; }
@@ -55,7 +56,7 @@ export function Viewer() {
   const [rightOpen, setRightOpen] = useState(() => readFlag("serd.aboutOpen"));
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
   const [openDomains, setOpenDomains] = useState<Set<string> | null>(null);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const init = () => {
@@ -115,11 +116,71 @@ export function Viewer() {
     setOpenDomains(s);
   };
 
+  // Zooming with the pointer keeps the diagram point under it in place:
+  // remember that point here, then fix the scroll offset once the new size
+  // has rendered.
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const anchorRef = useRef<{ x: number; y: number; clientX: number; clientY: number } | null>(null);
+
+  const zoomAt = useCallback((next: number, clientX: number, clientY: number) => {
+    const canvas = scrollRef.current?.firstElementChild;
+    const current = zoomRef.current;
+    const target = clampZoom(next);
+    if (!canvas || target === current) return;
+    const r = canvas.getBoundingClientRect();
+    anchorRef.current = { x: (clientX - r.left) / current, y: (clientY - r.top) / current, clientX, clientY };
+    zoomRef.current = target;
+    setZoom(target);
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const canvas = el?.firstElementChild;
+    const a = anchorRef.current;
+    anchorRef.current = null;
+    if (!el || !canvas || !a) return;
+    const r = canvas.getBoundingClientRect();
+    el.scrollLeft += r.left + a.x * zoom - a.clientX;
+    el.scrollTop += r.top + a.y * zoom - a.clientY;
+  }, [zoom]);
+
+  // Trackpad pinch arrives as a wheel event with ctrlKey set (as does
+  // Ctrl/⌘ + mouse wheel); Safari sends gesture events instead. Both must
+  // be cancelled or the browser zooms the whole page.
+  const diagramShown = !!schema && !!layout;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return; // plain scrolling pans
+      e.preventDefault();
+      const delta = Math.max(-30, Math.min(30, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
+      zoomAt(zoomRef.current * Math.exp(-delta * 0.008), e.clientX, e.clientY);
+    };
+    type GestureEvent = Event & { scale: number; clientX: number; clientY: number };
+    let gestureBase = 1;
+    const onGestureStart = (e: Event) => { e.preventDefault(); gestureBase = zoomRef.current; };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      const g = e as GestureEvent;
+      zoomAt(gestureBase * g.scale, g.clientX, g.clientY);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("gesturestart", onGestureStart);
+    el.addEventListener("gesturechange", onGestureChange);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("gesturestart", onGestureStart);
+      el.removeEventListener("gesturechange", onGestureChange);
+    };
+  }, [diagramShown, zoomAt]);
+
   const zoomFit = () => {
     const el = scrollRef.current;
     if (!el || !layout) { setZoom(1); return; }
     const fit = Math.min((el.clientWidth - 14) / layout.canvasW, (el.clientHeight - 14) / layout.canvasH);
-    setZoom(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, fit)));
+    setZoom(clampZoom(fit));
   };
 
   const startResize = useCallback((e: React.MouseEvent) => {
@@ -217,9 +278,9 @@ export function Viewer() {
           {/* zoom controls */}
           <div style={{ position: "absolute", top: 14, left: 14, zIndex: 5, display: "flex", gap: 8 }}>
             <div style={toolbarPill}>
-              <span onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP))} style={zoomBtn}>−</span>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: "#59636e", padding: "0 8px", minWidth: 46, textAlign: "center", borderRight: "1px solid #d1d9e0" }}>{Math.round(zoom * 100)}%</span>
-              <span onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_STEP))} style={zoomBtn}>+</span>
+              <span onClick={() => setZoom((z) => clampZoom(z - ZOOM_STEP))} style={zoomBtn}>−</span>
+              <span title="Pinch, or hold Ctrl / ⌘ and scroll, to zoom" style={{ fontFamily: MONO, fontSize: 11, color: "#59636e", padding: "0 8px", minWidth: 46, textAlign: "center", borderRight: "1px solid #d1d9e0" }}>{Math.round(zoom * 100)}%</span>
+              <span onClick={() => setZoom((z) => clampZoom(z + ZOOM_STEP))} style={zoomBtn}>+</span>
               <span onClick={zoomFit} style={zoomBtn}>fit</span>
               <span onClick={() => setZoom(1)} style={{ ...zoomBtn, borderRight: "none" }}>1:1</span>
             </div>

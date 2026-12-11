@@ -1,5 +1,5 @@
 // Center pane: domain clusters, FK arrows and one card per table.
-import React from "react";
+import React, { useRef, useState } from "react";
 import type { TableDef } from "../../src/core/types";
 import { connector, type Layout, type Rect } from "./layout";
 import type { LiveSchema } from "./schema";
@@ -13,10 +13,34 @@ interface Props {
   zoom: number;
   onSelect: (id: string | null) => void;
   onHover: (id: string | null) => void;
-  scrollRef: React.Ref<HTMLDivElement>;
+  scrollRef: React.RefObject<HTMLDivElement>;
 }
 
 export function Diagram({ schema: S, layout, selected, hover, zoom, onSelect, onHover, scrollRef }: Props) {
+  // Dragging the background pans. A drag must not count as the click that
+  // clears the selection, so remember whether the pointer actually moved.
+  const draggedRef = useRef(false);
+  const [panning, setPanning] = useState(false);
+  const startPan = (e: React.MouseEvent) => {
+    const el = scrollRef.current;
+    if (!el || e.button !== 0 || (e.target as Element).closest("[data-table]")) return;
+    const startX = e.clientX, startY = e.clientY, left = el.scrollLeft, top = el.scrollTop;
+    draggedRef.current = false;
+    const onMove = (ev: MouseEvent) => {
+      const dx = ev.clientX - startX, dy = ev.clientY - startY;
+      if (!draggedRef.current && Math.abs(dx) + Math.abs(dy) < 4) return;
+      if (!draggedRef.current) { draggedRef.current = true; setPanning(true); }
+      el.scrollLeft = left - dx;
+      el.scrollTop = top - dy;
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      setPanning(false);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
   const { DOMAIN_BY_ID, TABLES, RELATIONS } = S;
   const { clusters, tablePos, canvasW, canvasH } = layout;
   const HIDDEN = S.HIDDEN;
@@ -92,12 +116,12 @@ export function Diagram({ schema: S, layout, selected, hover, zoom, onSelect, on
   });
 
   return (
-    <div className="scroll" ref={scrollRef} style={{ width: "100%", height: "100%", overflow: "auto", position: "relative" }}>
+    <div className="scroll" ref={scrollRef} onMouseDown={startPan} style={{ width: "100%", height: "100%", overflow: "auto", position: "relative", userSelect: panning ? "none" : undefined }}>
       <div style={{ width: canvasW * zoom, height: canvasH * zoom, position: "relative", marginLeft: "auto", marginRight: "auto" }}>
         <svg
           width={canvasW * zoom} height={canvasH * zoom} viewBox={`0 0 ${canvasW} ${canvasH}`}
-          style={{ position: "absolute", left: 0, top: 0, background: "#ffffff", cursor: selected ? "pointer" : "default" }}
-          onClick={() => onSelect(null)}
+          style={{ position: "absolute", left: 0, top: 0, background: "#ffffff", cursor: panning ? "grabbing" : "grab" }}
+          onClick={() => { if (!draggedRef.current) onSelect(null); }}
         >
           {defs}
           <rect x={0} y={0} width={canvasW} height={canvasH} fill="url(#er-dots)" />
